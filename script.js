@@ -1,5 +1,48 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // 0. Lightweight Navbar Scroll Elevation
+    // 0A. Dark Mode Toggle (persisted in localStorage, defaults to system preference)
+    const themeToggle = document.getElementById('themeToggle');
+    const themeColorMeta = document.getElementById('themeColorMeta');
+
+    function applyTheme(theme, persist) {
+        const isDark = theme === 'dark';
+        document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+        if (themeColorMeta) {
+            themeColorMeta.setAttribute('content', isDark ? '#191311' : '#faf5ef');
+        }
+        if (themeToggle) {
+            themeToggle.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+            themeToggle.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+            themeToggle.setAttribute('title', isDark ? 'Switch to light mode' : 'Switch to dark mode');
+        }
+        if (persist) {
+            try { localStorage.setItem('pm_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+        }
+    }
+
+    const currentTheme = document.documentElement.dataset.theme ||
+        (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(currentTheme, false);
+
+    if (themeToggle) {
+        themeToggle.addEventListener('click', () => {
+            const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+            applyTheme(next, true);
+        });
+    }
+
+    if (window.matchMedia) {
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const onSystemThemeChange = (e) => {
+            try {
+                if (!localStorage.getItem('pm_theme')) {
+                    applyTheme(e.matches ? 'dark' : 'light', false);
+                }
+            } catch (_) {}
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onSystemThemeChange);
+    }
+
+    // 0B. Lightweight Navbar Scroll Elevation
     const navbarEl = document.querySelector('.navbar');
     if (navbarEl) {
         let navScrolled = false;
