@@ -1,4 +1,19 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // 0. Lightweight Navbar Scroll Elevation
+    const navbarEl = document.querySelector('.navbar');
+    if (navbarEl) {
+        let navScrolled = false;
+        const syncNavScroll = () => {
+            const shouldScroll = (window.scrollY || window.pageYOffset || 0) > 24;
+            if (shouldScroll !== navScrolled) {
+                navScrolled = shouldScroll;
+                navbarEl.classList.toggle('navbar-scrolled', navScrolled);
+            }
+        };
+        window.addEventListener('scroll', syncNavScroll, { passive: true });
+        syncNavScroll();
+    }
+
     // 1. Mobile Menu Toggle
     const menuToggle = document.getElementById('menuToggle');
     const mobileNav = document.getElementById('mobileNav');
@@ -40,12 +55,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const active = btn.dataset.target === targetId;
             btn.classList.toggle('active', active);
             btn.setAttribute('aria-selected', active);
-            if (active) {
-                btn.classList.remove('shape-morph-tap');
-                void btn.offsetWidth;
-                btn.classList.add('shape-morph-tap');
-                setTimeout(() => btn.classList.remove('shape-morph-tap'), 340);
-            }
         });
 
         tabPanes.forEach(pane => {
@@ -62,8 +71,7 @@ document.addEventListener('DOMContentLoaded', () => {
     tabButtons.forEach(btn => {
         btn.addEventListener('click', (e) => {
             e.preventDefault();
-            const target = btn.dataset.target;
-            switchTab(target);
+            switchTab(btn.dataset.target);
             cleanUrlHash();
         });
     });
@@ -91,7 +99,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     cleanUrlHash();
 
-    // 3. Live GitHub Releases Loader
+    // ==========================================================
+    // 3. Multi-Edition Live Release Center (Release / Local Offline / Test Beta)
+    // ==========================================================
+    const releaseCard = document.getElementById('releaseCard');
     const relVersion = document.getElementById('relVersion');
     const relMeta = document.getElementById('relMeta');
     const relPrimary = document.getElementById('relPrimary');
@@ -99,12 +110,61 @@ document.addEventListener('DOMContentLoaded', () => {
     const relNotes = document.getElementById('relNotes');
     const relNotesList = document.getElementById('relNotesList');
     const relChangelog = document.getElementById('relChangelog');
-    const trustRelease = document.getElementById('trustRelease');
+    const relAllReleases = document.getElementById('relAllReleases');
+    const relPackageChip = document.getElementById('relPackageChip');
+    const relEditionSummary = document.getElementById('relEditionSummary');
     const trustReleaseMeta = document.getElementById('trustReleaseMeta');
     const trustReleaseBtn = document.getElementById('trustReleaseBtn');
+    const editionTabs = document.querySelectorAll('.edition-tab');
+
+    const UPDATER_BASE = 'https://pixelmusic-updater.atappu805.workers.dev/updater/check';
+    const CACHE_KEY = 'pm_editions_cache_v2';
+    const CACHE_TTL_MS = 2 * 60 * 1000;
+
+    const EDITION_CONFIG = {
+        release: {
+            id: 'release',
+            label: 'Release',
+            fallbackTitle: 'PixelMusic Release',
+            packageId: 'com.saurav.pixelmusic',
+            summary: 'Full edition with YouTube Music streaming, PixelJam rooms, synced lyrics, and local library.',
+            workerUrl: UPDATER_BASE,
+            githubRepo: 'Saurav-02/PixelMusic',
+            releasesPageUrl: 'https://github.com/Saurav-02/PixelMusic/releases',
+            verEl: document.getElementById('editionVerRelease'),
+            assetFilter: (name) => !name.toLowerCase().includes('offline')
+        },
+        offline: {
+            id: 'offline',
+            label: 'Local (Offline)',
+            fallbackTitle: 'PixelMusic Local (Offline)',
+            packageId: 'com.saurav.pm.local',
+            summary: 'Our new lightweight, offline-only player for device music — zero streaming bloat, inbuilt EQ, tag editor & lyrics.',
+            workerUrl: UPDATER_BASE + '?channel=offline',
+            githubRepo: 'Saurav-02/PixelMusic',
+            releasesPageUrl: 'https://github.com/Saurav-02/PixelMusic/releases',
+            verEl: document.getElementById('editionVerOffline'),
+            assetFilter: (name) => name.toLowerCase().includes('offline') || name.toLowerCase().includes('local')
+        },
+        test: {
+            id: 'test',
+            label: 'Test (Beta)',
+            fallbackTitle: 'PixelMusic Test (Beta)',
+            packageId: 'com.saurav.pixelmusic.test',
+            summary: 'Early-access test builds straight from active development. Installs side-by-side with Release.',
+            workerUrl: UPDATER_BASE + '?channel=test',
+            githubRepo: 'Test-px/PixelMusic',
+            releasesPageUrl: 'https://github.com/Test-px/PixelMusic/releases',
+            verEl: document.getElementById('editionVerTest'),
+            assetFilter: () => true
+        }
+    };
+
+    const editionDataCache = {};
+    let activeEdition = 'release';
 
     function formatBytes(bytes) {
-        if (!bytes || bytes <= 0) return '0 B';
+        if (!bytes || bytes <= 0) return '';
         const k = 1024;
         const sizes = ['B', 'KB', 'MB', 'GB'];
         const i = Math.floor(Math.log(bytes) / Math.log(k));
@@ -124,7 +184,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function escapeHtml(str) {
         if (!str) return '';
-        return str
+        return String(str)
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;')
@@ -144,187 +204,345 @@ document.addEventListener('DOMContentLoaded', () => {
         return generalMatch ? generalMatch[1] : null;
     }
 
-    async function loadLatestRelease() {
-        if (!relVersion) return;
+    function archRank(name) {
+        const n = (name || '').toLowerCase();
+        if (n.includes('arm64') || n.includes('v8a')) return 0;
+        if (n.includes('universal')) return 1;
+        if (n.includes('armeabi') || n.includes('v7a')) return 2;
+        return 3;
+    }
 
-        const repo = 'Saurav-02/PixelMusic';
-        const repoUrl = 'https://github.com/' + repo;
-        const releasesPageUrl = repoUrl + '/releases';
+    function archLabel(name) {
+        const n = (name || '').toLowerCase();
+        if (n.includes('arm64') || n.includes('v8a')) return 'ARM64 · Recommended';
+        if (n.includes('universal')) return 'Universal · All devices';
+        if (n.includes('armeabi') || n.includes('v7a')) return 'ARMv7 · 32-bit';
+        return '';
+    }
 
-        let timeoutId;
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        if (controller) {
-            timeoutId = setTimeout(() => controller.abort(), 8000);
+    function normalizeReleasePayload(raw, cfg, fromWorker) {
+        if (!raw || typeof raw !== 'object') return null;
+        const tagName = raw.tag_name || raw.version || raw.versionName || raw.tag || '';
+        const name = raw.name || (tagName ? cfg.fallbackTitle + ' ' + tagName : cfg.fallbackTitle);
+        const publishedAt = raw.published_at || raw.publishedAt || raw.date || '';
+        const htmlUrl = raw.html_url || (tagName ? cfg.releasesPageUrl + '/tag/' + encodeURIComponent(tagName) : cfg.releasesPageUrl);
+        const body = raw.body || raw.changelog || raw.notes || raw.description || '';
+
+        let assets = Array.isArray(raw.assets) ? raw.assets.map(a => ({
+            name: a.name || '',
+            size: Number(a.size) || 0,
+            downloadUrl: a.browser_download_url || a.download_url || a.url || ''
+        })).filter(a => a.downloadUrl) : [];
+
+        if (assets.length === 0 && (raw.download_url || raw.browser_download_url || raw.url)) {
+            const url = raw.download_url || raw.browser_download_url || raw.url;
+            const fname = url.split('?')[0].split('/').pop() || (cfg.id + '.apk');
+            assets = [{ name: fname, size: Number(raw.size) || 0, downloadUrl: url }];
         }
 
+        if (!fromWorker && assets.length > 0) {
+            const filtered = assets.filter(a => cfg.assetFilter(a.name));
+            if (filtered.length > 0) assets = filtered;
+        }
+
+        assets.sort((a, b) => archRank(a.name) - archRank(b.name));
+
+        return { tagName, name, publishedAt, htmlUrl, body, assets };
+    }
+
+    async function fetchJsonWithTimeout(url, headers, timeoutMs) {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
         try {
-            const fetchOpts = {
-                headers: { 'Accept': 'application/vnd.github.v3+json' }
-            };
-            if (controller) fetchOpts.signal = controller.signal;
+            const res = await fetch(url, {
+                headers: headers || { 'Accept': 'application/json' },
+                signal: controller ? controller.signal : undefined
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return await res.json();
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+    }
 
-            let res = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', fetchOpts);
+    async function fetchEditionRelease(editionKey) {
+        const cfg = EDITION_CONFIG[editionKey];
+        if (!cfg) return null;
 
-            if (!res.ok) {
-                res = await fetch('https://api.github.com/repos/' + repo + '/releases?per_page=1', fetchOpts);
+        // 1. Try Cloudflare Updater Worker first
+        try {
+            const workerData = await fetchJsonWithTimeout(cfg.workerUrl, { 'Accept': 'application/json' }, 4500);
+            const normalized = normalizeReleasePayload(workerData, cfg, true);
+            if (normalized && (normalized.tagName || normalized.assets.length > 0)) {
+                return normalized;
             }
+        } catch (_) {
+            // Fall through to GitHub Releases API
+        }
 
-            if (timeoutId) clearTimeout(timeoutId);
-
-            if (!res.ok) {
-                throw new Error('GitHub API responded with status ' + res.status);
+        // 2. Fallback to GitHub Releases API
+        try {
+            const ghHeaders = { 'Accept': 'application/vnd.github.v3+json' };
+            let data;
+            try {
+                data = await fetchJsonWithTimeout('https://api.github.com/repos/' + cfg.githubRepo + '/releases/latest', ghHeaders, 6500);
+            } catch (_) {
+                const list = await fetchJsonWithTimeout('https://api.github.com/repos/' + cfg.githubRepo + '/releases?per_page=5', ghHeaders, 6500);
+                if (Array.isArray(list) && list.length > 0) {
+                    if (editionKey === 'offline') {
+                        data = list.find(r => (r.assets || []).some(a => cfg.assetFilter(a.name || ''))) || list[0];
+                    } else {
+                        data = list[0];
+                    }
+                }
             }
+            return normalizeReleasePayload(data, cfg, false);
+        } catch (err) {
+            console.warn('Could not load ' + editionKey + ' release:', err);
+            return null;
+        }
+    }
 
-            let data = await res.json();
-            if (Array.isArray(data)) {
-                if (data.length === 0) throw new Error('No releases found');
-                data = data[0];
-            }
+    function updateEditionTabBadge(editionKey, release) {
+        const cfg = EDITION_CONFIG[editionKey];
+        if (!cfg || !cfg.verEl) return;
+        if (release && release.tagName) {
+            cfg.verEl.textContent = release.tagName;
+        } else if (editionKey === 'offline') {
+            cfg.verEl.textContent = 'v1.5 · Offline';
+        } else if (editionKey === 'test') {
+            cfg.verEl.textContent = 'Latest Beta';
+        } else {
+            cfg.verEl.textContent = 'Latest Stable';
+        }
+    }
 
-            const release = data;
-            const tagName = release.tag_name || '';
-            const releaseTitle = release.name || tagName || 'PixelMusic Latest Release';
-            const publishedDate = formatDate(release.published_at);
-            const htmlUrl = release.html_url || releasesPageUrl;
-            const assets = release.assets || [];
+    function renderEdition(editionKey, animateSwap) {
+        const cfg = EDITION_CONFIG[editionKey];
+        if (!cfg || !relVersion) return;
 
-            relVersion.textContent = releaseTitle;
+        activeEdition = editionKey;
 
-            function archRank(name) {
-                const n = (name || '').toLowerCase();
-                if (n.includes('arm64') || n.includes('v8a')) return 0;
-                if (n.includes('universal')) return 1;
-                if (n.includes('armeabi') || n.includes('v7a')) return 2;
-                return 3;
-            }
+        editionTabs.forEach(tab => {
+            const isActive = tab.dataset.edition === editionKey;
+            tab.classList.toggle('active', isActive);
+            tab.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        });
 
-            function archLabel(name) {
-                const n = (name || '').toLowerCase();
-                if (n.includes('arm64') || n.includes('v8a')) return 'ARM64 · Recommended';
-                if (n.includes('universal')) return 'Universal · All devices';
-                if (n.includes('armeabi') || n.includes('v7a')) return 'ARMv7 · 32-bit';
-                return '';
-            }
+        if (animateSwap && releaseCard) {
+            releaseCard.classList.remove('channel-swap');
+            void releaseCard.offsetWidth;
+            releaseCard.classList.add('channel-swap');
+        }
 
-            const sortedAssets = [...assets].sort((a, b) => archRank(a.name) - archRank(b.name));
-            const apkAssets = sortedAssets.filter(a => a.name && a.name.toLowerCase().endsWith('.apk'));
-            const apkAsset = apkAssets[0] || sortedAssets[0];
+        if (relPackageChip) relPackageChip.textContent = cfg.packageId;
+        if (relEditionSummary) relEditionSummary.textContent = cfg.summary;
+        if (relAllReleases) relAllReleases.href = cfg.releasesPageUrl;
 
-            const metaParts = [];
-            if (publishedDate) metaParts.push('Released on ' + publishedDate);
-            if (tagName && releaseTitle !== tagName) metaParts.push(tagName);
-            if (apkAsset && apkAsset.size) metaParts.push(formatBytes(apkAsset.size));
-            if (relMeta) {
-                relMeta.textContent = metaParts.join(' · ');
-            }
+        const release = editionDataCache[editionKey];
 
+        if (release === undefined) {
+            relVersion.textContent = 'Loading ' + cfg.label + '…';
+            if (relMeta) relMeta.textContent = 'Fetching latest build info…';
+            if (relAssets) relAssets.innerHTML = '';
+            if (relNotes) relNotes.hidden = true;
+            return;
+        }
+
+        if (!release) {
+            relVersion.textContent = cfg.fallbackTitle;
+            if (relMeta) relMeta.textContent = 'Download the latest ' + cfg.label + ' APK directly from GitHub Releases.';
             if (relPrimary) {
-                if (apkAsset && apkAsset.browser_download_url) {
-                    const primaryArch = archLabel(apkAsset.name);
-                    const btnLabel = primaryArch.startsWith('ARM64') ? 'Download ARM64 APK' : 'Download APK';
-                    relPrimary.href = apkAsset.browser_download_url;
-                    relPrimary.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-right: 6px; vertical-align: -3px;"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg>' + btnLabel + ' (' + formatBytes(apkAsset.size) + ')';
-                    relPrimary.setAttribute('download', apkAsset.name);
-                } else {
-                    relPrimary.href = htmlUrl;
-                    relPrimary.textContent = 'View release on GitHub';
-                }
+                relPrimary.href = cfg.releasesPageUrl;
+                relPrimary.removeAttribute('download');
+                relPrimary.textContent = 'View ' + cfg.label + ' on GitHub';
             }
-
-            if (relChangelog) {
-                relChangelog.href = htmlUrl;
-            }
-
-            if (trustReleaseMeta) {
-                trustReleaseMeta.textContent = (tagName ? tagName + ' · ' : '') + 'Verified build' + (publishedDate ? ' (' + publishedDate + ').' : '.');
-            }
-            if (trustReleaseBtn) {
-                trustReleaseBtn.href = htmlUrl;
-                if (tagName) trustReleaseBtn.textContent = 'View ' + tagName;
-            } else if (trustRelease) {
-                trustRelease.innerHTML = '<a href="' + htmlUrl + '" target="_blank" rel="noopener">' + escapeHtml(tagName || releaseTitle) + (publishedDate ? ' (' + publishedDate + ')' : '') + '</a>';
-            }
-
+            if (relChangelog) relChangelog.href = cfg.releasesPageUrl;
             if (relAssets) {
-                if (sortedAssets.length > 0) {
-                    const releaseBody = release.body || '';
-                    relAssets.innerHTML = sortedAssets.map(asset => {
-                        const isApk = asset.name.toLowerCase().endsWith('.apk');
-                        const sizeStr = formatBytes(asset.size);
-                        const label = isApk ? archLabel(asset.name) : '';
-                        const sha = extractSha256(releaseBody, asset.name);
-                        return '<div class="asset-row">' +
-                            '<div class="asset-top">' +
-                                '<a class="asset-name" href="' + asset.browser_download_url + '" ' + (isApk ? 'download' : '') + ' target="_blank" rel="noopener">' +
-                                    escapeHtml(asset.name) +
-                                '</a>' +
-                                '<span class="asset-size">' + (label ? escapeHtml(label) + ' · ' : '') + sizeStr + '</span>' +
-                            '</div>' +
-                            (sha ? '<div class="hash"><span class="hash-label">SHA-256: </span>' + sha + '</div>' : '') +
-                        '</div>';
-                    }).join('');
-                } else {
-                    relAssets.innerHTML = '';
-                }
+                relAssets.innerHTML = '<div class="asset-row">' +
+                    '<div class="asset-top">' +
+                        '<a class="asset-name" href="' + cfg.releasesPageUrl + '" target="_blank" rel="noopener">' +
+                            escapeHtml(cfg.fallbackTitle) + ' on GitHub' +
+                        '</a>' +
+                        '<span class="asset-size">Latest Build</span>' +
+                    '</div>' +
+                '</div>';
             }
+            if (relNotes) relNotes.hidden = true;
+            return;
+        }
 
-            if (relNotes && relNotesList && release.body) {
+        const publishedDate = formatDate(release.publishedAt);
+        const apkAssets = release.assets.filter(a => a.name.toLowerCase().endsWith('.apk'));
+        const primaryAsset = apkAssets[0] || release.assets[0];
+
+        relVersion.textContent = release.name || release.tagName || cfg.fallbackTitle;
+
+        const metaParts = [];
+        if (publishedDate) metaParts.push('Released ' + publishedDate);
+        if (release.tagName && release.name !== release.tagName) metaParts.push(release.tagName);
+        if (primaryAsset && primaryAsset.size) metaParts.push(formatBytes(primaryAsset.size));
+        if (relMeta) relMeta.textContent = metaParts.join(' · ') || cfg.label + ' channel';
+
+        if (relPrimary) {
+            if (primaryAsset && primaryAsset.downloadUrl) {
+                const primaryArch = archLabel(primaryAsset.name);
+                const btnLabel = primaryArch.startsWith('ARM64')
+                    ? 'Download ' + cfg.label + ' (ARM64)'
+                    : 'Download ' + cfg.label + ' APK';
+                const sizePart = primaryAsset.size ? ' (' + formatBytes(primaryAsset.size) + ')' : '';
+                relPrimary.href = primaryAsset.downloadUrl;
+                relPrimary.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg><span>' + escapeHtml(btnLabel + sizePart) + '</span>';
+                relPrimary.setAttribute('download', primaryAsset.name);
+            } else {
+                relPrimary.href = release.htmlUrl;
+                relPrimary.removeAttribute('download');
+                relPrimary.textContent = 'View on GitHub';
+            }
+        }
+
+        if (relChangelog) relChangelog.href = release.htmlUrl;
+
+        if (relAssets) {
+            if (release.assets.length > 0) {
+                relAssets.innerHTML = release.assets.map((asset, idx) => {
+                    const isApk = asset.name.toLowerCase().endsWith('.apk');
+                    const sizeStr = formatBytes(asset.size);
+                    const label = isApk ? archLabel(asset.name) : '';
+                    const sha = extractSha256(release.body, asset.name);
+                    const metaStr = [label, sizeStr].filter(Boolean).join(' · ');
+                    return '<div class="asset-row" style="--row-i:' + idx + '">' +
+                        '<div class="asset-top">' +
+                            '<a class="asset-name" href="' + escapeHtml(asset.downloadUrl) + '" ' + (isApk ? 'download' : '') + ' target="_blank" rel="noopener">' +
+                                escapeHtml(asset.name) +
+                            '</a>' +
+                            (metaStr ? '<span class="asset-size">' + escapeHtml(metaStr) + '</span>' : '') +
+                        '</div>' +
+                        (sha ? '<div class="hash"><span class="hash-label">SHA-256: </span>' + escapeHtml(sha) + '</div>' : '') +
+                    '</div>';
+                }).join('');
+            } else {
+                relAssets.innerHTML = '';
+            }
+        }
+
+        if (relNotes && relNotesList) {
+            if (release.body) {
                 const lines = release.body
                     .split(/\r?\n/)
                     .map(l => l.trim())
                     .filter(l => l.length > 0);
-
                 const bulletLines = lines.filter(l => /^[-*•]\s+/.test(l) || /^\d+\.\s+/.test(l));
                 const displayItems = (bulletLines.length > 0 ? bulletLines : lines.filter(l => !l.startsWith('#'))).slice(0, 8);
-
                 if (displayItems.length > 0) {
                     relNotesList.innerHTML = displayItems.map(item => {
                         const clean = item.replace(/^([-*•]|\d+\.)\s+/, '');
                         return '<li>' + escapeHtml(clean) + '</li>';
                     }).join('');
                     relNotes.hidden = false;
+                } else {
+                    relNotes.hidden = true;
                 }
-            }
-
-        } catch (err) {
-            if (timeoutId) clearTimeout(timeoutId);
-            console.warn('Could not load latest GitHub release live:', err);
-
-            if (relVersion) {
-                relVersion.textContent = 'PixelMusic Releases';
-            }
-            if (relMeta) {
-                relMeta.textContent = 'Download the latest APK build directly from GitHub Releases.';
-            }
-            if (relPrimary) {
-                relPrimary.href = releasesPageUrl;
-                relPrimary.textContent = 'View Releases on GitHub';
-            }
-            if (relAssets) {
-                relAssets.innerHTML = '<div class="asset-row">' +
-                    '<div class="asset-top">' +
-                        '<a class="asset-name" href="' + releasesPageUrl + '" target="_blank" rel="noopener">' +
-                            'PixelMusic APK Releases on GitHub' +
-                        '</a>' +
-                        '<span class="asset-size">Latest Build</span>' +
-                    '</div>' +
-                '</div>';
+            } else {
+                relNotes.hidden = true;
             }
         }
     }
 
-    loadLatestRelease();
+    function updateTrustCard(stableRelease) {
+        if (!stableRelease) return;
+        const publishedDate = formatDate(stableRelease.publishedAt);
+        if (trustReleaseMeta) {
+            trustReleaseMeta.textContent = (stableRelease.tagName ? stableRelease.tagName + ' · ' : '') + 'Verified build' + (publishedDate ? ' (' + publishedDate + ').' : '.');
+        }
+        if (trustReleaseBtn) {
+            trustReleaseBtn.href = stableRelease.htmlUrl;
+            if (stableRelease.tagName) trustReleaseBtn.textContent = 'View ' + stableRelease.tagName;
+        }
+    }
 
-    // 4. Scroll-Triggered Reveal System (Excludes horizontal carousel items so they never hide)
+    editionTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const target = tab.dataset.edition;
+            if (target && target !== activeEdition) {
+                renderEdition(target, true);
+            }
+        });
+    });
+
+    // Hero shortcuts that jump to #download and pre-select an edition
+    document.querySelectorAll('[data-select-edition]').forEach(el => {
+        el.addEventListener('click', () => {
+            const target = el.dataset.selectEdition;
+            if (target && EDITION_CONFIG[target]) {
+                renderEdition(target, true);
+            }
+        });
+    });
+
+    async function loadAllEditions() {
+        if (!relVersion) return;
+
+        // Instant hydrate from short-TTL sessionStorage cache if warm
+        try {
+            const rawCache = sessionStorage.getItem(CACHE_KEY);
+            if (rawCache) {
+                const parsed = JSON.parse(rawCache);
+                if (parsed && parsed.ts && (Date.now() - parsed.ts < CACHE_TTL_MS) && parsed.data) {
+                    ['release', 'offline', 'test'].forEach(key => {
+                        editionDataCache[key] = parsed.data[key] || null;
+                        updateEditionTabBadge(key, editionDataCache[key]);
+                    });
+                    renderEdition(activeEdition, false);
+                    updateTrustCard(editionDataCache.release);
+                    return;
+                }
+            }
+        } catch (_) {}
+
+        const keys = ['release', 'offline', 'test'];
+        const results = await Promise.allSettled(keys.map(k => fetchEditionRelease(k)));
+
+        results.forEach((res, idx) => {
+            const key = keys[idx];
+            const data = res.status === 'fulfilled' ? res.value : null;
+            editionDataCache[key] = data;
+            updateEditionTabBadge(key, data);
+        });
+
+        renderEdition(activeEdition, false);
+        updateTrustCard(editionDataCache.release);
+
+        try {
+            sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+                ts: Date.now(),
+                data: editionDataCache
+            }));
+        } catch (_) {}
+    }
+
+    loadAllEditions();
+
+    // ==========================================================
+    // 4. Staggered Scroll-Triggered Reveal System (One-shot unobserve)
+    // ==========================================================
     function initScrollReveal() {
         if (!('IntersectionObserver' in window)) return;
 
-        var selectors = [
-            '.hero',
-            '.hero-visual',
+        const staggerGroups = ['.features-grid', '.trust-grid', '.support-grid'];
+        staggerGroups.forEach(groupSel => {
+            document.querySelectorAll(groupSel).forEach(group => {
+                Array.from(group.children).forEach((child, idx) => {
+                    child.style.setProperty('--reveal-delay', Math.min(idx * 45, 240) + 'ms');
+                });
+            });
+        });
+
+        const selectors = [
             '.showcase-container',
             '.section-header',
             '.feature-card',
+            '.edition-switcher',
             '.download-card',
             '.trust-item',
             '.faq details',
@@ -334,36 +552,32 @@ document.addEventListener('DOMContentLoaded', () => {
             '.legal-card'
         ];
 
-        var targets = document.querySelectorAll(selectors.join(', '));
+        const targets = document.querySelectorAll(selectors.join(', '));
         if (!targets.length) return;
 
-        targets.forEach(function(el) {
-            el.classList.add('reveal-item');
-        });
-
+        targets.forEach(el => el.classList.add('reveal-item'));
         document.documentElement.classList.add('reveal-ready');
 
-        var observer = new IntersectionObserver(function(entries) {
-            entries.forEach(function(entry) {
+        const observer = new IntersectionObserver((entries, obs) => {
+            entries.forEach(entry => {
                 if (entry.isIntersecting) {
                     entry.target.classList.add('is-visible');
+                    obs.unobserve(entry.target);
                 }
             });
         }, {
             root: null,
-            rootMargin: '0px 0px -15px 0px',
-            threshold: 0.05
+            rootMargin: '0px 0px -24px 0px',
+            threshold: 0.04
         });
 
-        targets.forEach(function(el) {
-            observer.observe(el);
-        });
+        targets.forEach(el => observer.observe(el));
     }
 
     initScrollReveal();
 
     // ==========================================================
-    // 5. Material You Frameless Carousel & Bounded Shape Motion
+    // 5. Material You Frameless Carousel (Zero Layout Thrash)
     // ==========================================================
     function initMaterialYouCarousel() {
         const viewport = document.getElementById('carouselViewport');
@@ -374,61 +588,69 @@ document.addEventListener('DOMContentLoaded', () => {
         const dotsContainer = document.getElementById('carouselDots');
         const counterText = document.getElementById('carouselCounterText');
         const currentTitle = document.getElementById('carouselCurrentTitle');
-        const showcaseShapes = document.querySelectorAll('.m3-carousel-bg-shapes .m3-reactive-shape');
+        const showcaseShapes = Array.from(document.querySelectorAll('.m3-carousel-bg-shapes .m3-reactive-shape'));
 
         if (!viewport || !track) return;
 
         const allCards = Array.from(track.querySelectorAll('.m3-carousel-item'));
         let visibleCards = [...allCards];
+        let cardMetrics = [];
+        let viewportWidth = viewport.offsetWidth || 1;
+        let maxScroll = Math.max(1, viewport.scrollWidth - viewport.clientWidth);
         let activeIndex = 0;
+
+        function measureCards() {
+            viewportWidth = viewport.offsetWidth || 1;
+            maxScroll = Math.max(1, viewport.scrollWidth - viewport.clientWidth);
+            cardMetrics = visibleCards.map(card => ({
+                left: card.offsetLeft,
+                width: card.offsetWidth,
+                center: card.offsetLeft + card.offsetWidth / 2
+            }));
+        }
 
         function renderDots() {
             if (!dotsContainer) return;
-            dotsContainer.innerHTML = '';
+            const frag = document.createDocumentFragment();
             visibleCards.forEach((card, i) => {
                 const dot = document.createElement('button');
                 dot.className = 'm3-dot' + (i === activeIndex ? ' active' : '');
                 dot.setAttribute('role', 'tab');
                 dot.setAttribute('aria-label', 'Screen ' + (i + 1) + ' of ' + visibleCards.length + ': ' + (card.dataset.title || 'Screenshot'));
                 dot.setAttribute('aria-selected', i === activeIndex ? 'true' : 'false');
-                dot.addEventListener('click', () => {
-                    scrollToCardIndex(i);
-                });
-                dotsContainer.appendChild(dot);
+                dot.addEventListener('click', () => scrollToCardIndex(i));
+                frag.appendChild(dot);
             });
+            dotsContainer.innerHTML = '';
+            dotsContainer.appendChild(frag);
         }
 
         function scrollToCardIndex(index) {
             if (index < 0) index = 0;
             if (index >= visibleCards.length) index = visibleCards.length - 1;
-            const targetCard = visibleCards[index];
-            if (!targetCard) return;
-
-            const cardLeft = targetCard.offsetLeft;
-            const cardWidth = targetCard.offsetWidth;
-            const viewportWidth = viewport.offsetWidth;
-            const targetScroll = cardLeft - (viewportWidth - cardWidth) / 2;
-
-            viewport.scrollTo({
-                left: Math.max(0, targetScroll),
-                behavior: 'smooth'
-            });
+            const m = cardMetrics[index];
+            if (!m) return;
+            const targetScroll = m.left - (viewportWidth - m.width) / 2;
+            viewport.scrollTo({ left: Math.max(0, targetScroll), behavior: 'smooth' });
         }
 
         function updateActiveCard() {
-            const viewportCenter = viewport.scrollLeft + viewport.offsetWidth / 2;
+            if (!cardMetrics.length) return;
+            const viewportCenter = viewport.scrollLeft + viewportWidth / 2;
             let closestIndex = 0;
             let minDistance = Infinity;
 
-            visibleCards.forEach((card, i) => {
-                const cardCenter = card.offsetLeft + card.offsetWidth / 2;
-                const distance = Math.abs(viewportCenter - cardCenter);
-                if (distance < minDistance) {
-                    minDistance = distance;
+            for (let i = 0; i < cardMetrics.length; i++) {
+                const dist = Math.abs(viewportCenter - cardMetrics[i].center);
+                if (dist < minDistance) {
+                    minDistance = dist;
                     closestIndex = i;
                 }
-            });
+            }
 
+            if (closestIndex === activeIndex && visibleCards[activeIndex] && visibleCards[activeIndex].classList.contains('is-active-card')) {
+                return;
+            }
             activeIndex = closestIndex;
 
             allCards.forEach(c => c.classList.remove('is-active-card'));
@@ -455,44 +677,28 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // Category Filtering
         filterChips.forEach(chip => {
             chip.addEventListener('click', () => {
                 const filter = chip.dataset.filter || 'all';
-
                 filterChips.forEach(c => {
                     const isActive = c === chip;
                     c.classList.toggle('active', isActive);
                     c.setAttribute('aria-selected', isActive ? 'true' : 'false');
                 });
-
                 allCards.forEach(card => {
-                    if (filter === 'all' || card.dataset.category === filter) {
-                        card.classList.remove('filtered-out');
-                    } else {
-                        card.classList.add('filtered-out');
-                    }
+                    card.classList.toggle('filtered-out', filter !== 'all' && card.dataset.category !== filter);
                 });
-
                 visibleCards = allCards.filter(c => !c.classList.contains('filtered-out'));
                 activeIndex = 0;
                 renderDots();
+                measureCards();
                 viewport.scrollTo({ left: 0, behavior: 'smooth' });
                 updateActiveCard();
             });
         });
 
-        if (prevBtn) {
-            prevBtn.addEventListener('click', () => {
-                scrollToCardIndex(Math.max(0, activeIndex - 1));
-            });
-        }
-
-        if (nextBtn) {
-            nextBtn.addEventListener('click', () => {
-                scrollToCardIndex(Math.min(visibleCards.length - 1, activeIndex + 1));
-            });
-        }
+        if (prevBtn) prevBtn.addEventListener('click', () => scrollToCardIndex(Math.max(0, activeIndex - 1)));
+        if (nextBtn) nextBtn.addEventListener('click', () => scrollToCardIndex(Math.min(visibleCards.length - 1, activeIndex + 1)));
 
         viewport.addEventListener('keydown', (e) => {
             if (e.key === 'ArrowLeft') {
@@ -504,13 +710,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Mouse Drag to Scroll & Click to Center
         let isDown = false;
         let isDragging = false;
         let startX = 0;
         let scrollStart = 0;
 
-        allCards.forEach((card) => {
+        allCards.forEach(card => {
             card.addEventListener('click', () => {
                 if (isDragging) return;
                 const idx = visibleCards.indexOf(card);
@@ -541,23 +746,18 @@ document.addEventListener('DOMContentLoaded', () => {
             viewport.scrollLeft = scrollStart - walk;
         });
 
-        // Bounded Reactive Showcase Shapes: Normalized [0..1] progress so shapes stay in their corners
         let ticking = false;
         viewport.addEventListener('scroll', () => {
             if (!ticking) {
                 requestAnimationFrame(() => {
-                    const maxScroll = Math.max(1, viewport.scrollWidth - viewport.clientWidth);
                     const progress = Math.max(0, Math.min(1, viewport.scrollLeft / maxScroll));
-
-                    showcaseShapes.forEach(shape => {
+                    for (let i = 0; i < showcaseShapes.length; i++) {
+                        const shape = showcaseShapes[i];
                         const maxShiftX = parseFloat(shape.dataset.shiftX || '50');
                         const maxRot = parseFloat(shape.dataset.rot || '140');
-                        const xOffset = (progress - 0.5) * 2 * maxShiftX;
-                        const rotOffset = progress * maxRot;
-                        shape.style.setProperty('--cx', xOffset.toFixed(1) + 'px');
-                        shape.style.setProperty('--cr', rotOffset.toFixed(1) + 'deg');
-                    });
-
+                        shape.style.setProperty('--cx', ((progress - 0.5) * 2 * maxShiftX).toFixed(1) + 'px');
+                        shape.style.setProperty('--cr', (progress * maxRot).toFixed(1) + 'deg');
+                    }
                     updateActiveCard();
                     ticking = false;
                 });
@@ -565,23 +765,37 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }, { passive: true });
 
+        window.addEventListener('resize', () => {
+            measureCards();
+            updateActiveCard();
+        }, { passive: true });
+
         renderDots();
+        measureCards();
         updateActiveCard();
     }
 
     initMaterialYouCarousel();
 
     // ==========================================================
-    // 6. Page-wide Reactive Shapes (Spinning on Scroll, Bounded Y)
+    // 6. Page-wide Reactive Shapes (Cached Layout Metrics -> Zero Reflow)
     // ==========================================================
     function initPageReactiveShapes() {
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (prefersReducedMotion) return;
 
-        const pageShapes = document.querySelectorAll('.m3-section-bg-shapes .m3-reactive-shape, .organic-cluster .m3-reactive-shape, .m3-carousel-bg-shapes .m3-reactive-shape');
-        const sectionMarks = document.querySelectorAll('.section-shape-mark');
-        const featureBadges = document.querySelectorAll('.feature-shape-badge > .m3-shape-svg');
-        const chipIcons = document.querySelectorAll('.chip-shape-icon, .m3-filter-chip .chip-shape');
+        const pageShapes = Array.from(document.querySelectorAll('.m3-section-bg-shapes .m3-reactive-shape, .organic-cluster .m3-reactive-shape, .m3-carousel-bg-shapes .m3-reactive-shape')).map(el => ({
+            el,
+            isCarousel: !!el.closest('.m3-carousel-bg-shapes'),
+            pRot: el.closest('.m3-carousel-bg-shapes')
+                ? 0.07 * (parseFloat(el.dataset.rot || '1') < 0 ? -1 : 1)
+                : parseFloat(el.dataset.rot || '0.10') * 0.7,
+            pYDir: parseFloat(el.dataset.parallaxY || '0.05') >= 0 ? 1 : -1
+        }));
+
+        const sectionMarks = Array.from(document.querySelectorAll('.section-shape-mark'));
+        const featureBadges = Array.from(document.querySelectorAll('.feature-shape-badge > .m3-shape-svg'));
+        const chipIcons = Array.from(document.querySelectorAll('.chip-shape-icon, .m3-filter-chip .chip-shape'));
         const contactSection = document.getElementById('contact');
         const closingContainer = document.getElementById('closingOrganic');
         const closingTriangle = document.getElementById('closingTriangle');
@@ -607,6 +821,39 @@ document.addEventListener('DOMContentLoaded', () => {
             return d + ' Z';
         }
 
+        // Cached layout geometry so scroll rAF performs ZERO synchronous DOM reads
+        let metrics = {
+            vh: window.innerHeight || 800,
+            vw: window.innerWidth || 400,
+            maxScroll: 1,
+            startScroll: 0,
+            endScroll: 200,
+            targetTravelY: 300
+        };
+
+        function measureLayout() {
+            const vh = window.innerHeight || 800;
+            const vw = window.innerWidth || 400;
+            const docHeight = Math.max(
+                document.body.scrollHeight || 0,
+                document.documentElement.scrollHeight || 0
+            );
+            const maxScroll = Math.max(1, docHeight - vh);
+            let startScroll = 0;
+            let endScroll = Math.max(200, maxScroll - 10);
+            let targetTravelY = 300;
+
+            if (contactSection && closingContainer) {
+                const contactTop = contactSection.offsetTop;
+                const contactCenterDoc = contactTop + (contactSection.offsetHeight || 380) * 0.42;
+                const closingCenterDoc = closingContainer.offsetTop + (closingContainer.offsetHeight || 90) * 0.5;
+                targetTravelY = Math.max(300, closingCenterDoc - contactCenterDoc);
+                startScroll = Math.max(0, contactTop - vh * 0.60);
+                endScroll = Math.max(startScroll + 200, maxScroll - 10);
+            }
+            metrics = { vh, vw, maxScroll, startScroll, endScroll, targetTravelY };
+        }
+
         let smoothScrollY = window.pageYOffset || window.scrollY || 0;
         let smoothClosingT = 0;
         let smoothTravelDistY = 0;
@@ -614,111 +861,64 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function updateShapes() {
             const currentY = window.pageYOffset || window.scrollY || 0;
-            smoothScrollY += (currentY - smoothScrollY) * 0.10;
+            smoothScrollY += (currentY - smoothScrollY) * 0.12;
 
-            // Calm, expressive slow rotation for background shapes
-            pageShapes.forEach(shape => {
-                const isCarouselShape = !!shape.closest('.m3-carousel-bg-shapes');
-                const pRot = isCarouselShape
-                    ? 0.07 * (parseFloat(shape.dataset.rot || '1') < 0 ? -1 : 1)
-                    : parseFloat(shape.dataset.rot || '0.10') * 0.7;
-                const pY = parseFloat(shape.dataset.parallaxY || '0.05');
-                const rot = (smoothScrollY * pRot) % 360;
-                const rawY = Math.sin(smoothScrollY * 0.0018) * 18 * (pY >= 0 ? 1 : -1);
-                if (isCarouselShape) {
-                    shape.style.transform = 'translate3d(var(--cx, 0px), ' + rawY.toFixed(1) + 'px, 0) rotate(calc(var(--cr, 0deg) + ' + rot.toFixed(1) + 'deg))';
+            for (let i = 0; i < pageShapes.length; i++) {
+                const item = pageShapes[i];
+                const rot = (smoothScrollY * item.pRot) % 360;
+                const rawY = Math.sin(smoothScrollY * 0.0018) * 18 * item.pYDir;
+                if (item.isCarousel) {
+                    item.el.style.transform = 'translate3d(var(--cx, 0px), ' + rawY.toFixed(1) + 'px, 0) rotate(calc(var(--cr, 0deg) + ' + rot.toFixed(1) + 'deg))';
                 } else {
-                    shape.style.transform = 'translate3d(0, ' + rawY.toFixed(1) + 'px, 0) rotate(' + rot.toFixed(1) + 'deg)';
+                    item.el.style.transform = 'translate3d(0, ' + rawY.toFixed(1) + 'px, 0) rotate(' + rot.toFixed(1) + 'deg)';
                 }
-            });
+            }
 
-            // Section marks: gentle slow rotation with alternating directions
-            sectionMarks.forEach((mark, idx) => {
-                const dir = idx % 2 === 0 ? 1 : -1;
-                const rot = (smoothScrollY * 0.16 * dir) % 360;
-                mark.style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
-            });
+            for (let i = 0; i < sectionMarks.length; i++) {
+                const dir = i % 2 === 0 ? 1 : -1;
+                sectionMarks[i].style.transform = 'rotate(' + ((smoothScrollY * 0.16 * dir) % 360).toFixed(1) + 'deg)';
+            }
 
-            // Feature shape badges: subtle slow drift on scroll
-            featureBadges.forEach((badge, idx) => {
-                const dir = idx % 2 === 0 ? 1 : -1;
-                const rot = (smoothScrollY * 0.14 * dir) % 360;
-                badge.style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
-            });
+            for (let i = 0; i < featureBadges.length; i++) {
+                const dir = i % 2 === 0 ? 1 : -1;
+                featureBadges[i].style.transform = 'rotate(' + ((smoothScrollY * 0.14 * dir) % 360).toFixed(1) + 'deg)';
+            }
 
-            // Highlight chips & filter chips: slow expressive drift
-            chipIcons.forEach((chipIcon, idx) => {
-                const dir = idx % 2 === 0 ? 1 : -1;
-                const rot = (smoothScrollY * 0.12 * dir) % 360;
-                chipIcon.style.transform = 'rotate(' + rot.toFixed(1) + 'deg)';
-            });
+            for (let i = 0; i < chipIcons.length; i++) {
+                const dir = i % 2 === 0 ? 1 : -1;
+                chipIcons[i].style.transform = 'rotate(' + ((smoothScrollY * 0.12 * dir) % 360).toFixed(1) + 'deg)';
+            }
 
-            // Floating Pill Menu Toggle: Material You shape morphing & gentle rotation on scroll
             if (menuMorphPath) {
-                const docHeight = Math.max(
-                    document.body.scrollHeight || 0,
-                    document.documentElement.scrollHeight || 0
-                );
-                const vh = window.innerHeight || 800;
-                const maxScroll = Math.max(1, docHeight - vh);
-                const scrollProgress = Math.min(1, Math.max(0, smoothScrollY / maxScroll));
-
+                const scrollProgress = Math.min(1, Math.max(0, smoothScrollY / metrics.maxScroll));
                 const scaled = scrollProgress * (MORPH_SHAPES.length - 1);
                 const idxA = Math.floor(scaled);
                 const idxB = Math.min(MORPH_SHAPES.length - 1, idxA + 1);
                 const blend = scaled - idxA;
-
                 const shapeA = MORPH_SHAPES[idxA];
                 const shapeB = MORPH_SHAPES[idxB];
-                const currentCoords = [];
+                const currentCoords = new Array(shapeA.length);
                 for (let i = 0; i < shapeA.length; i++) {
-                    currentCoords.push(shapeA[i] + (shapeB[i] - shapeA[i]) * blend);
+                    currentCoords[i] = shapeA[i] + (shapeB[i] - shapeA[i]) * blend;
                 }
-
                 menuMorphPath.setAttribute('d', getMorphSvgPath(currentCoords));
-
                 if (menuToggleSvg) {
-                    const btnRot = (smoothScrollY * 0.12) % 360;
-                    menuToggleSvg.style.transform = 'rotate(' + btnRot.toFixed(1) + 'deg)';
+                    menuToggleSvg.style.transform = 'rotate(' + ((smoothScrollY * 0.12) % 360).toFixed(1) + 'deg)';
                 }
             }
 
-            // Closing 3 Shapes Choreography: (Triangle, Cookie, Star)
-            // Center Cookie starts large in the background at Contact area, spins & shrinks down on scroll,
-            // docking into its 58px center slot above the footer as Triangle and Star rise up from below.
-            if (contactSection && closingContainer && closingCookie && closingTriangle && closingStar) {
-                const vh = window.innerHeight || 800;
-                const vw = window.innerWidth || 400;
-                const docHeight = Math.max(
-                    document.body.scrollHeight || 0,
-                    document.documentElement.scrollHeight || 0
-                );
-                const maxScroll = Math.max(1, docHeight - vh);
+            let closingDelta = 0;
+            if (closingCookie && closingTriangle && closingStar) {
+                if (!smoothTravelDistY) smoothTravelDistY = metrics.targetTravelY;
+                smoothTravelDistY += (metrics.targetTravelY - smoothTravelDistY) * 0.16;
 
-                const contactTop = contactSection.offsetTop;
-                const closingTop = closingContainer.offsetTop;
-                const closingHeight = closingContainer.offsetHeight || 90;
-
-                const contactCenterDoc = contactTop + (contactSection.offsetHeight || 380) * 0.42;
-                const closingCenterDoc = closingTop + closingHeight * 0.5;
-                const targetTravelY = Math.max(300, closingCenterDoc - contactCenterDoc);
-
-                // Lerp travel distance smoothly so any layout/tab height change never snaps or jumps
-                if (!smoothTravelDistY) smoothTravelDistY = targetTravelY;
-                smoothTravelDistY += (targetTravelY - smoothTravelDistY) * 0.14;
-
-                const startScroll = Math.max(0, contactTop - vh * 0.60);
-                const endScroll = Math.max(startScroll + 200, maxScroll - 10);
-
-                const rawT = (smoothScrollY - startScroll) / Math.max(1, endScroll - startScroll);
+                const rawT = (smoothScrollY - metrics.startScroll) / Math.max(1, metrics.endScroll - metrics.startScroll);
                 const targetT = Math.max(0, Math.min(1, rawT));
-
-                // Lerp T smoothly so tab switching or rapid resize is 100% fluid with zero teleporting
-                smoothClosingT += (targetT - smoothClosingT) * 0.14;
+                smoothClosingT += (targetT - smoothClosingT) * 0.16;
+                closingDelta = Math.abs(targetT - smoothClosingT);
                 const t = smoothClosingT;
 
-                // 1. Center Cookie: starts large in background at Contact (t=0), spins & shrinks down to slot (t=1)
-                const maxScale = vw < 700 ? 13.5 : 16.5;
+                const maxScale = metrics.vw < 700 ? 13.5 : 16.5;
                 const cookieScale = 1 + (1 - t) * (maxScale - 1);
                 const cookieY = -(1 - t) * smoothTravelDistY;
                 const cookieRot = (1 - t) * 180;
@@ -730,30 +930,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     'translate3d(0, ' + cookieY.toFixed(1) + 'px, 0) scale(' + cookieScale.toFixed(3) + ') rotate(' + cookieRot.toFixed(1) + 'deg)';
                 closingCookie.style.opacity = cookieOpacity.toFixed(3);
 
-                // 2. Left Triangle & Right Star: rise up from down below as Cookie docks near the bottom
                 const u = Math.max(0, Math.min(1, (t - 0.42) / 0.58));
                 const easeU = 1 - Math.pow(1 - u, 3);
 
-                const triY = (1 - easeU) * 145;
-                const triX = -(1 - easeU) * 24;
-                const triScale = 0.42 + 0.58 * easeU;
-                const triRot = -6 - (1 - easeU) * 48;
-
                 closingTriangle.style.transform =
-                    'translate3d(' + triX.toFixed(1) + 'px, ' + triY.toFixed(1) + 'px, 0) scale(' + triScale.toFixed(3) + ') rotate(' + triRot.toFixed(1) + 'deg)';
+                    'translate3d(' + (-(1 - easeU) * 24).toFixed(1) + 'px, ' + ((1 - easeU) * 145).toFixed(1) + 'px, 0) scale(' + (0.42 + 0.58 * easeU).toFixed(3) + ') rotate(' + (-6 - (1 - easeU) * 48).toFixed(1) + 'deg)';
                 closingTriangle.style.opacity = easeU.toFixed(3);
 
-                const starY = (1 - easeU) * 160;
-                const starX = (1 - easeU) * 24;
-                const starScale = 0.42 + 0.58 * easeU;
-                const starRot = 8 + (1 - easeU) * 52;
-
                 closingStar.style.transform =
-                    'translate3d(' + starX.toFixed(1) + 'px, ' + starY.toFixed(1) + 'px, 0) scale(' + starScale.toFixed(3) + ') rotate(' + starRot.toFixed(1) + 'deg)';
+                    'translate3d(' + ((1 - easeU) * 24).toFixed(1) + 'px, ' + ((1 - easeU) * 160).toFixed(1) + 'px, 0) scale(' + (0.42 + 0.58 * easeU).toFixed(3) + ') rotate(' + (8 + (1 - easeU) * 52).toFixed(1) + 'deg)';
                 closingStar.style.opacity = easeU.toFixed(3);
             }
 
-            if (Math.abs(currentY - smoothScrollY) > 0.4) {
+            if (Math.abs(currentY - smoothScrollY) > 0.35 || closingDelta > 0.002) {
                 requestAnimationFrame(updateShapes);
             } else {
                 isTicking = false;
@@ -767,23 +956,33 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
+        let resizeTimer;
         window.addEventListener('scroll', requestShapeUpdate, { passive: true });
-        window.addEventListener('resize', requestShapeUpdate, { passive: true });
-        document.querySelectorAll('.tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => setTimeout(requestShapeUpdate, 50));
-        });
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(() => {
+                measureLayout();
+                requestShapeUpdate();
+            }, 120);
+        }, { passive: true });
 
+        if ('ResizeObserver' in window) {
+            const ro = new ResizeObserver(() => {
+                measureLayout();
+                requestShapeUpdate();
+            });
+            ro.observe(document.body);
+        }
+
+        measureLayout();
         updateShapes();
     }
 
     initPageReactiveShapes();
 
-    // Smooth Material You Expressive tap feedback is handled cleanly in CSS :active
-    function initButtonShapeMorph() {}
-
-    initButtonShapeMorph();
-
-    // Smooth Animated FAQ Details Accordion
+    // ==========================================================
+    // 7. Smooth Animated FAQ Details Accordion
+    // ==========================================================
     function initFaqAccordion() {
         const detailsList = document.querySelectorAll('.faq details');
 
@@ -814,7 +1013,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         animation = details.animate({
                             height: [startHeight, endHeight]
                         }, {
-                            duration: 320,
+                            duration: 300,
                             easing: 'cubic-bezier(0.2, 0, 0, 1)'
                         });
 
@@ -837,7 +1036,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     animation = details.animate({
                         height: [startHeight, endHeight]
                     }, {
-                        duration: 280,
+                        duration: 260,
                         easing: 'cubic-bezier(0.2, 0, 0, 1)'
                     });
 
