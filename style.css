@@ -19,6 +19,10 @@
     --dp-color-on-field-muted: #eadfd4;
     --dp-color-on-primary: #f4ebe2;
     --dp-color-on-primary-muted: #eadfd4;
+    --dp-basin-card: #69341c;
+    --dp-basin-card-hover: #5e2e18;
+    --dp-basin-chip: #542814;
+    --dp-basin-well: #4b2311;
 
     --dp-typography-display: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --dp-typography-reading: "Instrument Sans", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -221,15 +225,13 @@ a:hover {
 .btn-secondary {
     background-color: var(--dp-color-surface-muted);
     color: var(--dp-color-ink) !important;
-    border: var(--dp-border-hairline) solid var(--dp-color-highlight);
+    border: none;
 }
 
 .btn-secondary:hover {
     background-color: var(--dp-color-field);
     color: var(--dp-color-surface) !important;
-    border-color: var(--dp-color-field);
     text-decoration: none;
-    box-shadow: 0 4px 12px rgba(41, 37, 29, 0.16);
 }
 
 .btn-secondary:active {
@@ -289,15 +291,13 @@ a:hover {
     justify-content: space-between;
     border-radius: var(--radius-tray);
     background-color: var(--dp-color-surface);
-    border: var(--dp-border-hairline) solid var(--dp-color-surface-muted);
-    transition: background-color 240ms ease, box-shadow 260ms ease, border-color 240ms ease;
+    border: none;
+    transition: background-color 240ms ease, box-shadow 260ms ease;
 }
 
 .navbar.navbar-scrolled {
-    background-color: rgba(244, 235, 226, 0.88);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    box-shadow: 0 8px 26px -10px rgba(35, 25, 21, 0.16);
+    background-color: var(--dp-color-surface);
+    box-shadow: 0 8px 24px -10px rgba(35, 25, 21, 0.18);
 }
 
 .brand {
@@ -666,7 +666,11 @@ a:hover {
 .download-section .btn-primary {
     background-color: var(--dp-color-on-primary);
     color: var(--dp-color-primary) !important;
-    border-color: var(--dp-color-on-primary);
+    border: none;
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
 }
 
 .download-section .btn-primary:hover {
@@ -675,27 +679,27 @@ a:hover {
 }
 
 .download-section .btn-secondary {
-    background-color: rgba(245, 237, 223, 0.14);
-    border-color: rgba(245, 237, 223, 0.38);
+    background-color: var(--dp-basin-card);
+    border: none;
     color: var(--dp-color-on-primary) !important;
 }
 
 .download-section .btn-secondary:hover {
-    background-color: rgba(245, 237, 223, 0.26);
+    background-color: var(--dp-basin-card-hover);
     color: var(--dp-color-on-primary) !important;
 }
 
 .release-assets {
     display: grid;
-    gap: 14px;
+    gap: 12px;
     margin-bottom: 24px;
 }
 
 .asset-row {
     padding: 16px 20px;
-    border-radius: 22px 16px 24px 18px / 18px 22px 16px 24px;
-    background-color: rgba(245, 237, 223, 0.07);
-    border: var(--dp-border-hairline) solid rgba(245, 237, 223, 0.18);
+    border-radius: 22px;
+    background-color: var(--dp-basin-card);
+    border: none;
 }
 
 .asset-top {
@@ -792,9 +796,9 @@ a:hover {
     overflow-x: auto;
     padding: 14px 18px;
     margin: 10px 0 16px;
-    border-radius: 18px 14px 20px 15px;
-    background-color: rgba(25, 19, 17, 0.72);
-    border: var(--dp-border-hairline) solid rgba(245, 237, 223, 0.22);
+    border-radius: 18px;
+    background-color: var(--dp-basin-well);
+    border: none;
     color: var(--dp-color-on-primary);
     font-family: ui-monospace, 'SF Mono', monospace;
     font-size: var(--dp-typography-caption);
@@ -818,10 +822,10 @@ a:hover {
     align-items: flex-start;
     padding: 28px 24px;
     background-color: var(--dp-color-surface);
-    border: var(--dp-border-hairline) solid var(--dp-color-surface-muted);
+    border: none;
     border-radius: var(--radius-tray);
     gap: 16px;
-    transition: background-color var(--dp-motion-interaction), border-color var(--dp-motion-interaction);
+    transition: background-color var(--dp-motion-interaction);
 }
 
 .trust-item:nth-child(even) {
@@ -851,10 +855,9 @@ a:hover {
     font-weight: 600;
     border-radius: var(--dp-radius-control);
     background-color: var(--dp-color-surface-muted);
-    border: var(--dp-border-hairline) solid var(--dp-color-highlight);
+    border: none;
     color: var(--dp-color-ink) !important;
     text-decoration: none !important;
-    box-shadow: 0 1px 3px rgba(41, 37, 29, 0.08);
 }
 
 .trust-btn:hover {
@@ -975,9 +978,9 @@ a:hover {
     text-decoration: none;
     padding: 28px 24px;
     background-color: var(--dp-color-surface);
-    border: var(--dp-border-hairline) solid var(--dp-color-surface-muted);
+    border: none;
     border-radius: var(--radius-sheet-b);
-    transition: background-color var(--dp-motion-interaction), border-color var(--dp-motion-interaction), transform var(--dp-motion-interaction);
+    transition: background-color var(--dp-motion-interaction), transform var(--dp-motion-interaction);
 }
 
 .support-card:nth-child(odd) {
@@ -1014,9 +1017,8 @@ a:hover {
     max-width: 860px;
     margin: 0 auto;
     padding: 32px 36px;
-    background-color: rgba(245, 237, 223, 0.84);
-    backdrop-filter: blur(3px);
-    border: var(--dp-border-hairline) solid var(--dp-color-surface-muted);
+    background-color: var(--dp-color-surface);
+    border: none;
     border-radius: var(--radius-sheet-a);
     display: flex;
     align-items: center;
