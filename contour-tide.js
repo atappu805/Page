@@ -27,13 +27,13 @@
             play: [0.486, 0.247, 0.137],     // #7c3f23 (--dp-color-primary)
             note: [0.137, 0.098, 0.082],     // #231915 (--dp-color-ink)
             active: [0.706, 0.416, 0.286],   // #b46a49 (--dp-color-art-accent)
-            baseAlpha: 0.48
+            baseAlpha: 0.36
         },
         dark: {
             play: [0.878, 0.624, 0.510],     // #e09f82 (--dp-color-art-accent dark)
             note: [1.000, 0.929, 0.894],     // #ffede4 (--dp-color-on-primary dark)
             active: [0.953, 0.718, 0.608],   // #f3b79b (--dp-color-highlight dark)
-            baseAlpha: 0.62
+            baseAlpha: 0.46
         }
     };
 
@@ -104,7 +104,7 @@
                     ny: py / MASK_SIZE - 0.5,
                     kind: isNote ? 1.0 : 0.0,
                     isEdge: 0.0,
-                    size: (isMobile ? 1.55 : 1.75) + rand() * 0.85,
+                    size: (isMobile ? 1.3 : 1.45) + rand() * 0.55,
                     phase: rand() * Math.PI * 2
                 });
             }
@@ -135,7 +135,7 @@
                             ny: y / MASK_SIZE - 0.5,
                             kind: isNote ? 1.0 : 0.0,
                             isEdge: 1.0,
-                            size: (isMobile ? 1.9 : 2.15) + rand() * 0.45,
+                            size: (isMobile ? 1.6 : 1.75) + rand() * 0.35,
                             phase: rand() * Math.PI * 2
                         });
                     }
@@ -168,7 +168,7 @@
                 1.0 - (a_pos.y / u_viewport.y) * 2.0
             );
             gl_Position = vec4(ndc, 0.0, 1.0);
-            gl_PointSize = (a_size + a_energy * 1.15) * u_dpr;
+            gl_PointSize = (a_size + a_energy * 0.35) * u_dpr;
 
             v_kind = a_kind;
             v_energy = a_energy;
@@ -197,10 +197,10 @@
             float disc = 1.0 - smoothstep(0.68, 1.0, dist);
 
             vec3 baseCol = mix(u_playColor, u_noteColor, v_kind);
-            vec3 col = mix(baseCol, u_activeColor, clamp(v_energy * 0.85, 0.0, 1.0));
+            vec3 col = mix(baseCol, u_activeColor, clamp(v_energy * 0.45, 0.0, 1.0));
 
-            float alpha = (u_baseAlpha + v_edge * 0.18 + v_energy * 0.34) * disc;
-            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
+            float alpha = (u_baseAlpha + v_edge * 0.14 + v_energy * 0.16) * disc;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.82));
         }
     `;
 
@@ -323,35 +323,35 @@
         function step(dt, t) {
             const stepScale = Math.min(1.6, dt * 60);
 
-            const interactRadius = (vw < 768 ? 105 : 138) * (pointer.pressed ? 1.25 : 1.0);
+            const interactRadius = vw < 768 ? 78 : 98;
             const rSq = interactRadius * interactRadius;
-            const springK = 0.072 * stepScale;
-            const damp = Math.pow(0.84, stepScale);
+            const springK = 0.022 * stepScale;
+            const damp = Math.pow(0.90, stepScale);
             const pActive = pointer.active;
             const mx = pointer.x;
             const my = pointer.y;
             const mvx = pointer.vx;
             const mvy = pointer.vy;
 
-            pointer.vx *= 0.80;
-            pointer.vy *= 0.80;
+            pointer.vx *= 0.82;
+            pointer.vy *= 0.82;
 
             for (let i = 0; i < count; i++) {
-                // Subtle, crisp ambient micro-float (1.1px) so particles feel alive without blurring
+                // Slow, minimal ambient breath (0.55px)
                 const ph = phase[i];
-                const tx = hx[i] + Math.cos(t * 0.9 + ph) * 1.1;
-                const ty = hy[i] + Math.sin(t * 1.1 + ph * 1.3) * 1.1;
+                const tx = hx[i] + Math.cos(t * 0.28 + ph) * 0.55;
+                const ty = hy[i] + Math.sin(t * 0.34 + ph * 1.2) * 0.55;
 
                 let x = px[i];
                 let y = py[i];
                 let vxi = vx[i];
                 let vyi = vy[i];
 
-                // Spring return to exact vector icon coordinate
+                // Slow, smooth return to exact vector icon coordinate
                 vxi += (tx - x) * springK;
                 vyi += (ty - y) * springK;
 
-                // Crisp magnetic scatter + swirl on pointer / touch interaction
+                // Gentle, understated parting on pointer / touch interaction
                 if (pActive) {
                     const dx = x - mx;
                     const dy = y - my;
@@ -359,13 +359,11 @@
                     if (dSq < rSq && dSq > 0.01) {
                         const dist = Math.sqrt(dSq);
                         const falloff = 1.0 - dist / interactRadius;
-                        const force = falloff * falloff * (pointer.pressed ? 11.5 : 7.8) * stepScale;
+                        const force = falloff * falloff * (pointer.pressed ? 1.85 : 1.25) * stepScale;
                         const invD = 1.0 / dist;
-                        const nxDir = dx * invD;
-                        const nyDir = dy * invD;
 
-                        vxi += (nxDir * force) - (nyDir * force * 0.26) + mvx * falloff * 0.18;
-                        vyi += (nyDir * force) + (nxDir * force * 0.26) + mvy * falloff * 0.18;
+                        vxi += dx * invD * force + mvx * falloff * 0.025;
+                        vyi += dy * invD * force + mvy * falloff * 0.025;
                     }
                 }
 
@@ -383,9 +381,8 @@
                 posInterleaved[i * 2 + 1] = y;
 
                 const disp = Math.hypot(x - tx, y - ty);
-                const spd = Math.hypot(vxi, vyi);
-                const targetE = Math.min(1.0, disp / 38.0 + spd / 16.0);
-                energy[i] = energy[i] + (targetE - energy[i]) * 0.22;
+                const targetE = Math.min(1.0, disp / 26.0);
+                energy[i] = energy[i] + (targetE - energy[i]) * 0.10;
             }
         }
 
@@ -604,14 +601,14 @@
             const isDark = getThemeKey() === 'dark';
             const playFill = isDark ? 'rgba(224, 159, 130,' : 'rgba(124, 63, 35,';
             const noteFill = isDark ? 'rgba(255, 237, 228,' : 'rgba(35, 25, 21,';
-            const baseA = isDark ? 0.62 : 0.48;
+            const baseA = isDark ? 0.46 : 0.36;
 
             for (let i = 0; i < sim.count; i++) {
                 const x = sim.posInterleaved[i * 2];
                 const y = sim.posInterleaved[i * 2 + 1];
                 const e = sim.energy[i];
-                const r = (sim.size[i] + e * 1.1) * 0.5;
-                const a = Math.min(0.95, baseA + sim.edge[i] * 0.18 + e * 0.32);
+                const r = (sim.size[i] + e * 0.35) * 0.5;
+                const a = Math.min(0.82, baseA + sim.edge[i] * 0.14 + e * 0.16);
                 ctx.fillStyle = (sim.kind[i] > 0.5 ? noteFill : playFill) + a.toFixed(2) + ')';
                 ctx.beginPath();
                 ctx.arc(x, y, r, 0, Math.PI * 2);
