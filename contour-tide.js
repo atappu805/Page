@@ -1,16 +1,15 @@
 /* ==========================================================
-   PixelMusic — Contour Tide Particle Icon Background
-   Uses the exact Android monochrome vector paths from
-   PixelMusicApp/PixelMusic (ic_launcher_monochrome.xml)
-   to sculpt the app icon out of calm, gently breathing
-   Contour Tide particles.
-   Zero dependencies, adaptive Light/Dark Material 3 tokens,
-   prefers-reduced-motion support, and 2D Canvas fallback.
+   PixelMusic — Interactive Vector Particle Icon Background
+   Builds crisp, discrete particles directly from the exact
+   Android monochrome vector XML paths (ic_launcher_monochrome.xml)
+   with spring-physics pointer/touch interaction.
+   Zero dependencies, WebGL + 2D fallback, native DPR sharpness,
+   adaptive Light/Dark Material 3 tokens, reduced-motion aware.
    ========================================================== */
 (function () {
     'use strict';
 
-    const TEX_SIZE = 256;
+    const MASK_SIZE = 512;
 
     // Exact SVG vector paths from PixelMusicApp/PixelMusic:
     // app/src/main/res/drawable/ic_launcher_monochrome.xml (viewport 600x600, evenodd)
@@ -25,24 +24,20 @@
 
     const THEMES = {
         light: {
-            bg: [0.980, 0.961, 0.937],       // #faf5ef (--dp-color-ground)
-            ambient: [0.710, 0.595, 0.530],  // subtle warm taupe contour dots
             play: [0.486, 0.247, 0.137],     // #7c3f23 (--dp-color-primary)
-            note: [0.365, 0.247, 0.192],     // #5d3f31 (--dp-color-field)
-            accent: [0.706, 0.416, 0.286],   // #b46a49 (--dp-color-art-accent)
-            isDark: 0.0
+            note: [0.137, 0.098, 0.082],     // #231915 (--dp-color-ink)
+            active: [0.706, 0.416, 0.286],   // #b46a49 (--dp-color-art-accent)
+            baseAlpha: 0.48
         },
         dark: {
-            bg: [0.098, 0.075, 0.067],       // #191311 (--dp-color-ground dark)
-            ambient: [0.470, 0.310, 0.240],  // subtle warm cocoa contour dots
             play: [0.878, 0.624, 0.510],     // #e09f82 (--dp-color-art-accent dark)
-            note: [0.953, 0.718, 0.608],     // #f3b79b (--dp-color-highlight dark)
-            accent: [1.000, 0.929, 0.894],   // #ffede4 soft crest highlight
-            isDark: 1.0
+            note: [1.000, 0.929, 0.894],     // #ffede4 (--dp-color-on-primary dark)
+            active: [0.953, 0.718, 0.608],   // #f3b79b (--dp-color-highlight dark)
+            baseAlpha: 0.62
         }
     };
 
-    function getCurrentThemeKey() {
+    function getThemeKey() {
         return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
     }
 
@@ -50,224 +45,162 @@
         return a + (b - a) * t;
     }
 
-    function clamp01(v) {
-        return v < 0 ? 0 : (v > 1 ? 1 : v);
-    }
-
-    function boxBlur(src, size, passes) {
-        let cur = new Float32Array(src);
-        let dst = new Float32Array(size * size);
-        for (let p = 0; p < passes; p++) {
-            for (let y = 0; y < size; y++) {
-                const ym = y > 0 ? y - 1 : 0;
-                const yp = y < size - 1 ? y + 1 : size - 1;
-                for (let x = 0; x < size; x++) {
-                    const xm = x > 0 ? x - 1 : 0;
-                    const xp = x < size - 1 ? x + 1 : size - 1;
-                    dst[y * size + x] = (
-                        cur[ym * size + xm] + cur[ym * size + x] + cur[ym * size + xp] +
-                        cur[y * size + xm] + cur[y * size + x] + cur[y * size + xp] +
-                        cur[yp * size + xm] + cur[yp * size + x] + cur[yp * size + xp]
-                    ) / 9.0;
-                }
-            }
-            const tmp = cur;
-            cur = dst;
-            dst = tmp;
-        }
-        return cur;
-    }
-
-    // Rasterize the exact Android vector XML paths into an RGBA mask texture:
-    // R = outer play-triangle contour ribbon, G = musical note, B = soft halo, A = crisp edge
-    function buildVectorIconRGBA(size) {
+    // Sample crisp, discrete particles directly inside the exact vector paths
+    function sampleVectorParticles(isMobile) {
         const off = document.createElement('canvas');
-        off.width = size;
-        off.height = size;
+        off.width = MASK_SIZE;
+        off.height = MASK_SIZE;
         const ctx = off.getContext('2d', { willReadFrequently: true });
         if (!ctx || typeof Path2D === 'undefined') return null;
 
-        // Center the 600x600 vector cleanly with balanced padding (bbox X: 90..548, Y: 51..538)
-        const scale = (size * 0.86) / 600;
-        const offsetX = (size - 600 * scale) * 0.5 - 16 * scale;
-        const offsetY = (size - 600 * scale) * 0.5 + 4 * scale;
+        const scale = (MASK_SIZE * 0.90) / 600;
+        const offsetX = (MASK_SIZE - 600 * scale) * 0.5 - 17 * scale;
+        const offsetY = (MASK_SIZE - 600 * scale) * 0.5 + 4 * scale;
 
-        function rasterizePath(d) {
-            ctx.clearRect(0, 0, size, size);
+        function rasterize(d) {
+            ctx.clearRect(0, 0, MASK_SIZE, MASK_SIZE);
             ctx.save();
             ctx.translate(offsetX, offsetY);
             ctx.scale(scale, scale);
             ctx.fillStyle = '#ffffff';
             ctx.fill(new Path2D(d), 'evenodd');
             ctx.restore();
-
-            const data = ctx.getImageData(0, 0, size, size).data;
-            const out = new Float32Array(size * size);
-            for (let i = 0; i < size * size; i++) {
-                out[i] = data[i * 4 + 3] / 255;
+            const data = ctx.getImageData(0, 0, MASK_SIZE, MASK_SIZE).data;
+            const mask = new Uint8Array(MASK_SIZE * MASK_SIZE);
+            for (let i = 0; i < MASK_SIZE * MASK_SIZE; i++) {
+                mask[i] = data[i * 4 + 3] > 120 ? 1 : 0;
             }
-            return out;
+            return mask;
         }
 
-        const playMask = rasterizePath(ICON_PLAY_PATH);
-        const noteMask = rasterizePath(ICON_NOTE_PATH);
+        const playMask = rasterize(ICON_PLAY_PATH);
+        const noteMask = rasterize(ICON_NOTE_PATH);
 
-        const union = new Float32Array(size * size);
-        for (let i = 0; i < size * size; i++) {
-            union[i] = Math.max(playMask[i], noteMask[i]);
+        let seed = 4242;
+        function rand() {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
         }
 
-        const halo = boxBlur(union, size, 5);
-        const rgba = new Uint8Array(size * size * 4);
+        const particles = [];
+        const step = isMobile ? 7 : 5;
+        const jitter = step * 0.34;
 
-        for (let y = 0; y < size; y++) {
-            for (let x = 0; x < size; x++) {
-                const i = y * size + x;
-                const p = playMask[i];
-                const n = noteMask[i];
-                const h = halo[i];
+        // Pass 1: Crisp interior fill particles (hex-offset for even organic clarity)
+        for (let row = 0, y = 2; y < MASK_SIZE - 2; row++, y += step) {
+            const xOffset = (row & 1) ? step * 0.5 : 0;
+            for (let x = 2 + xOffset; x < MASK_SIZE - 2; x += step) {
+                const ix = Math.round(x);
+                const iy = Math.round(y);
+                const idx = iy * MASK_SIZE + ix;
+                const isNote = noteMask[idx] === 1;
+                const isPlay = playMask[idx] === 1;
+                if (!isPlay && !isNote) continue;
 
-                let edge = 0;
-                if (x > 0 && x < size - 1 && y > 0 && y < size - 1) {
-                    const gx = union[i + 1] - union[i - 1];
-                    const gy = union[i + size] - union[i - size];
-                    edge = clamp01(Math.sqrt(gx * gx + gy * gy) * 1.4);
+                const px = x + (rand() - 0.5) * jitter;
+                const py = y + (rand() - 0.5) * jitter;
+                particles.push({
+                    nx: px / MASK_SIZE - 0.5,
+                    ny: py / MASK_SIZE - 0.5,
+                    kind: isNote ? 1.0 : 0.0,
+                    isEdge: 0.0,
+                    size: (isMobile ? 1.55 : 1.75) + rand() * 0.85,
+                    phase: rand() * Math.PI * 2
+                });
+            }
+        }
+
+        // Pass 2: Razor-sharp contour rim particles tracing exact vector edges
+        const edgeStride = isMobile ? 5 : 4;
+        let edgeCounter = 0;
+        for (let y = 1; y < MASK_SIZE - 1; y++) {
+            for (let x = 1; x < MASK_SIZE - 1; x++) {
+                const idx = y * MASK_SIZE + x;
+                const isNote = noteMask[idx] === 1;
+                const isPlay = playMask[idx] === 1;
+                if (!isPlay && !isNote) continue;
+
+                const mask = isNote ? noteMask : playMask;
+                const isBoundary =
+                    mask[idx - 1] === 0 ||
+                    mask[idx + 1] === 0 ||
+                    mask[idx - MASK_SIZE] === 0 ||
+                    mask[idx + MASK_SIZE] === 0;
+
+                if (isBoundary) {
+                    edgeCounter++;
+                    if (edgeCounter % edgeStride === 0) {
+                        particles.push({
+                            nx: x / MASK_SIZE - 0.5,
+                            ny: y / MASK_SIZE - 0.5,
+                            kind: isNote ? 1.0 : 0.0,
+                            isEdge: 1.0,
+                            size: (isMobile ? 1.9 : 2.15) + rand() * 0.45,
+                            phase: rand() * Math.PI * 2
+                        });
+                    }
                 }
-
-                const idx = i * 4;
-                rgba[idx] = Math.round(clamp01(p) * 255);
-                rgba[idx + 1] = Math.round(clamp01(n) * 255);
-                rgba[idx + 2] = Math.round(clamp01(h) * 255);
-                rgba[idx + 3] = Math.round(edge * 255);
             }
         }
-        return rgba;
+
+        return particles;
     }
 
     const VERTEX_SHADER_SRC = `
         precision highp float;
 
-        attribute vec2 a_grid;
-        attribute vec2 a_jitter;
+        attribute vec2 a_pos;
+        attribute float a_size;
+        attribute float a_kind;
+        attribute float a_energy;
+        attribute float a_edge;
 
-        uniform float u_time;
-        uniform vec2 u_resolution;
+        uniform vec2 u_viewport;
         uniform float u_dpr;
-        uniform float u_scroll;
-        uniform vec2 u_pointer;
-        uniform float u_pointerActive;
-        uniform sampler2D u_iconTex;
 
-        varying float v_play;
-        varying float v_note;
-        varying float v_halo;
+        varying float v_kind;
+        varying float v_energy;
         varying float v_edge;
-        varying float v_shimmer;
-        varying float v_edgeFade;
 
         void main() {
-            float aspect = u_resolution.x / max(1.0, u_resolution.y);
-            float t = u_time * 0.42;
-
-            vec2 pos = a_grid + a_jitter;
-
-            // Calm, subtle contour-tide drift (no choppy waves or tap ripples)
-            float scrollPhase = u_scroll * 0.00055;
-            float drift =
-                sin(pos.y * 5.2 - t * 0.95 + pos.x * 1.8 - scrollPhase) * 0.009 +
-                cos(pos.x * 4.1 + t * 0.65 - pos.y * 2.2) * 0.006;
-
-            // Aspect-corrected 1:1 UV spanning ~65% of the smaller viewport dimension
-            float minSpan = min(aspect, 1.0) * 2.0;
-            float iconSize = minSpan * 0.76;
-            vec2 iconPos = vec2(pos.x * aspect, pos.y);
-            vec2 iconUV = vec2(
-                iconPos.x / iconSize + 0.5,
-                0.5 - iconPos.y / iconSize
+            vec2 ndc = vec2(
+                (a_pos.x / u_viewport.x) * 2.0 - 1.0,
+                1.0 - (a_pos.y / u_viewport.y) * 2.0
             );
+            gl_Position = vec4(ndc, 0.0, 1.0);
+            gl_PointSize = (a_size + a_energy * 1.15) * u_dpr;
 
-            float inBounds = step(0.0, iconUV.x) * step(iconUV.x, 1.0) *
-                             step(0.0, iconUV.y) * step(iconUV.y, 1.0);
-            vec4 iconSample = texture2D(u_iconTex, clamp(iconUV, 0.0, 1.0)) * inBounds;
-
-            float playMask = iconSample.r;
-            float noteMask = iconSample.g;
-            float haloMask = iconSample.b;
-            float edgeMask = iconSample.a;
-            float iconUnion = max(playMask, noteMask);
-
-            // Soft contour shimmer moving slowly across the icon
-            float shimmer = sin(pos.x * 3.8 - pos.y * 3.2 - t * 1.15) * 0.5 + 0.5;
-
-            // Subtle parallax drift toward pointer
-            vec2 parallax = u_pointer * (0.014 + iconUnion * 0.012) * u_pointerActive;
-            float liftY = iconUnion * 0.012 + drift * (1.0 - iconUnion * 0.55);
-
-            vec2 finalNDC = vec2(
-                pos.x - parallax.x + drift * 0.35,
-                pos.y + liftY + parallax.y * 0.65
-            );
-
-            gl_Position = vec4(finalNDC, 0.0, 1.0);
-
-            float fadeX = smoothstep(1.0, 0.78, abs(a_grid.x));
-            float fadeY = smoothstep(1.0, 0.78, abs(a_grid.y));
-            v_edgeFade = fadeX * fadeY;
-
-            v_play = playMask;
-            v_note = noteMask;
-            v_halo = haloMask;
-            v_edge = edgeMask;
-            v_shimmer = shimmer;
-
-            float baseSize = 1.45;
-            float iconBoost = iconUnion * 1.35 + edgeMask * 0.35 + shimmer * iconUnion * 0.30;
-            gl_PointSize = clamp((baseSize + iconBoost) * u_dpr, 1.1, 4.8);
+            v_kind = a_kind;
+            v_energy = a_energy;
+            v_edge = a_edge;
         }
     `;
 
     const FRAGMENT_SHADER_SRC = `
         precision highp float;
 
-        uniform vec3 u_ambientColor;
         uniform vec3 u_playColor;
         uniform vec3 u_noteColor;
-        uniform vec3 u_accentColor;
-        uniform float u_isDark;
+        uniform vec3 u_activeColor;
+        uniform float u_baseAlpha;
 
-        varying float v_play;
-        varying float v_note;
-        varying float v_halo;
+        varying float v_kind;
+        varying float v_energy;
         varying float v_edge;
-        varying float v_shimmer;
-        varying float v_edgeFade;
 
         void main() {
             vec2 cxy = gl_PointCoord * 2.0 - 1.0;
-            float r2 = dot(cxy, cxy);
-            if (r2 > 1.0) discard;
+            float dist = length(cxy);
+            if (dist > 1.0) discard;
 
-            float core = smoothstep(1.0, 0.16, r2);
-            float haloGlow = exp(-r2 * 2.8) * 0.30;
-            float shape = clamp(core * 0.88 + haloGlow, 0.0, 1.0);
+            // Razor-sharp anti-aliased particle disc (zero blur/fog)
+            float disc = 1.0 - smoothstep(0.68, 1.0, dist);
 
-            float iconUnion = max(v_play, v_note);
+            vec3 baseCol = mix(u_playColor, u_noteColor, v_kind);
+            vec3 col = mix(baseCol, u_activeColor, clamp(v_energy * 0.85, 0.0, 1.0));
 
-            vec3 col = u_ambientColor;
-            vec3 playTint = mix(u_playColor, u_accentColor, v_shimmer * 0.28 + v_edge * 0.18);
-            vec3 noteTint = mix(u_noteColor, u_accentColor, v_shimmer * 0.34 + v_edge * 0.22);
-
-            col = mix(col, playTint, v_play);
-            col = mix(col, noteTint, v_note);
-
-            float ambientAlpha = mix(0.11, 0.13, u_isDark) + v_halo * 0.06;
-            float iconAlpha = iconUnion * mix(0.46, 0.56, u_isDark) + v_edge * 0.10;
-
-            float alpha = (ambientAlpha + iconAlpha) * shape * v_edgeFade;
-            alpha = clamp(alpha, 0.0, 0.78);
-            if (alpha < 0.01) discard;
-
-            gl_FragColor = vec4(col, alpha);
+            float alpha = (u_baseAlpha + v_edge * 0.18 + v_energy * 0.34) * disc;
+            gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.96));
         }
     `;
 
@@ -276,17 +209,200 @@
         gl.shaderSource(shader, src);
         gl.compileShader(shader);
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-            console.warn('ContourTide shader error:', gl.getShaderInfoLog(shader));
+            console.warn('PixelMusic particle shader error:', gl.getShaderInfoLog(shader));
             gl.deleteShader(shader);
             return null;
         }
         return shader;
     }
 
-    function initWebGL(canvas, iconRGBA) {
-        const prefersReducedMotion = !!(window.matchMedia &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function createSimulation(particles) {
+        const count = particles.length;
+        const nx = new Float32Array(count);
+        const ny = new Float32Array(count);
+        const hx = new Float32Array(count);
+        const hy = new Float32Array(count);
+        const px = new Float32Array(count);
+        const py = new Float32Array(count);
+        const vx = new Float32Array(count);
+        const vy = new Float32Array(count);
+        const size = new Float32Array(count);
+        const kind = new Float32Array(count);
+        const edge = new Float32Array(count);
+        const phase = new Float32Array(count);
+        const energy = new Float32Array(count);
+        const posInterleaved = new Float32Array(count * 2);
 
+        for (let i = 0; i < count; i++) {
+            const p = particles[i];
+            nx[i] = p.nx;
+            ny[i] = p.ny;
+            size[i] = p.size;
+            kind[i] = p.kind;
+            edge[i] = p.isEdge;
+            phase[i] = p.phase;
+        }
+
+        let vw = window.innerWidth || 1;
+        let vh = window.innerHeight || 1;
+
+        function layout(snap) {
+            vw = window.innerWidth || 1;
+            vh = window.innerHeight || 1;
+            const iconBox = Math.min(vw, vh) * (vw < 768 ? 0.82 : 0.72);
+            const cx = vw * 0.5;
+            const cy = vh * 0.5;
+            for (let i = 0; i < count; i++) {
+                const tx = cx + nx[i] * iconBox;
+                const ty = cy + ny[i] * iconBox;
+                hx[i] = tx;
+                hy[i] = ty;
+                if (snap) {
+                    px[i] = tx;
+                    py[i] = ty;
+                    vx[i] = 0;
+                    vy[i] = 0;
+                    posInterleaved[i * 2] = tx;
+                    posInterleaved[i * 2 + 1] = ty;
+                }
+            }
+        }
+        layout(true);
+
+        const pointer = {
+            x: -9999,
+            y: -9999,
+            vx: 0,
+            vy: 0,
+            active: false,
+            pressed: false
+        };
+
+        function updatePointer(clientX, clientY) {
+            if (pointer.active) {
+                pointer.vx = Math.max(-40, Math.min(40, clientX - pointer.x));
+                pointer.vy = Math.max(-40, Math.min(40, clientY - pointer.y));
+            } else {
+                pointer.vx = 0;
+                pointer.vy = 0;
+            }
+            pointer.x = clientX;
+            pointer.y = clientY;
+            pointer.active = true;
+        }
+
+        window.addEventListener('pointermove', (e) => {
+            updatePointer(e.clientX, e.clientY);
+        }, { passive: true });
+
+        window.addEventListener('pointerdown', (e) => {
+            updatePointer(e.clientX, e.clientY);
+            pointer.pressed = true;
+        }, { passive: true });
+
+        window.addEventListener('pointerup', () => {
+            pointer.pressed = false;
+        }, { passive: true });
+
+        document.addEventListener('pointerleave', () => {
+            pointer.active = false;
+            pointer.pressed = false;
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches && e.touches.length > 0) {
+                updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', () => {
+            pointer.active = false;
+            pointer.pressed = false;
+        }, { passive: true });
+
+        function step(dt, t) {
+            const stepScale = Math.min(1.6, dt * 60);
+
+            const interactRadius = (vw < 768 ? 105 : 138) * (pointer.pressed ? 1.25 : 1.0);
+            const rSq = interactRadius * interactRadius;
+            const springK = 0.072 * stepScale;
+            const damp = Math.pow(0.84, stepScale);
+            const pActive = pointer.active;
+            const mx = pointer.x;
+            const my = pointer.y;
+            const mvx = pointer.vx;
+            const mvy = pointer.vy;
+
+            pointer.vx *= 0.80;
+            pointer.vy *= 0.80;
+
+            for (let i = 0; i < count; i++) {
+                // Subtle, crisp ambient micro-float (1.1px) so particles feel alive without blurring
+                const ph = phase[i];
+                const tx = hx[i] + Math.cos(t * 0.9 + ph) * 1.1;
+                const ty = hy[i] + Math.sin(t * 1.1 + ph * 1.3) * 1.1;
+
+                let x = px[i];
+                let y = py[i];
+                let vxi = vx[i];
+                let vyi = vy[i];
+
+                // Spring return to exact vector icon coordinate
+                vxi += (tx - x) * springK;
+                vyi += (ty - y) * springK;
+
+                // Crisp magnetic scatter + swirl on pointer / touch interaction
+                if (pActive) {
+                    const dx = x - mx;
+                    const dy = y - my;
+                    const dSq = dx * dx + dy * dy;
+                    if (dSq < rSq && dSq > 0.01) {
+                        const dist = Math.sqrt(dSq);
+                        const falloff = 1.0 - dist / interactRadius;
+                        const force = falloff * falloff * (pointer.pressed ? 11.5 : 7.8) * stepScale;
+                        const invD = 1.0 / dist;
+                        const nxDir = dx * invD;
+                        const nyDir = dy * invD;
+
+                        vxi += (nxDir * force) - (nyDir * force * 0.26) + mvx * falloff * 0.18;
+                        vyi += (nyDir * force) + (nxDir * force * 0.26) + mvy * falloff * 0.18;
+                    }
+                }
+
+                vxi *= damp;
+                vyi *= damp;
+                x += vxi * stepScale;
+                y += vyi * stepScale;
+
+                px[i] = x;
+                py[i] = y;
+                vx[i] = vxi;
+                vy[i] = vyi;
+
+                posInterleaved[i * 2] = x;
+                posInterleaved[i * 2 + 1] = y;
+
+                const disp = Math.hypot(x - tx, y - ty);
+                const spd = Math.hypot(vxi, vyi);
+                const targetE = Math.min(1.0, disp / 38.0 + spd / 16.0);
+                energy[i] = energy[i] + (targetE - energy[i]) * 0.22;
+            }
+        }
+
+        return {
+            count,
+            size,
+            kind,
+            edge,
+            energy,
+            posInterleaved,
+            layout,
+            step,
+            getViewport: () => ({ vw, vh })
+        };
+    }
+
+    function initWebGL(canvas, sim) {
         const gl = canvas.getContext('webgl', {
             alpha: true,
             antialias: false,
@@ -295,7 +411,6 @@
             preserveDrawingBuffer: false
         });
         if (!gl) return false;
-        if (gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) < 1) return false;
 
         const vs = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER_SRC);
         const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER_SRC);
@@ -305,197 +420,135 @@
         gl.attachShader(program, vs);
         gl.attachShader(program, fs);
         gl.linkProgram(program);
-        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-            console.warn('ContourTide program link error:', gl.getProgramInfoLog(program));
-            return false;
-        }
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false;
 
         gl.useProgram(program);
 
-        const isMobile = window.innerWidth < 768;
-        const cols = isMobile ? 145 : 230;
-        const rows = isMobile ? 120 : 155;
-        const count = cols * rows;
+        const posBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, sim.posInterleaved, gl.DYNAMIC_DRAW);
+        const aPos = gl.getAttribLocation(program, 'a_pos');
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-        const gridData = new Float32Array(count * 2);
-        const jitterData = new Float32Array(count * 2);
-        let ptr = 0;
-        let seed = 2026;
-        function rand() {
-            seed = (seed * 16807) % 2147483647;
-            return (seed - 1) / 2147483646;
+        const energyBuf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, energyBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, sim.energy, gl.DYNAMIC_DRAW);
+        const aEnergy = gl.getAttribLocation(program, 'a_energy');
+        gl.enableVertexAttribArray(aEnergy);
+        gl.vertexAttribPointer(aEnergy, 1, gl.FLOAT, false, 0, 0);
+
+        function bindStaticAttrib(data, name) {
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+            const loc = gl.getAttribLocation(program, name);
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, 1, gl.FLOAT, false, 0, 0);
         }
 
-        const stepX = 2.0 / cols;
-        const stepY = 2.0 / rows;
-        for (let r = 0; r < rows; r++) {
-            const gy = -1.0 + (r + 0.5) * stepY;
-            for (let c = 0; c < cols; c++) {
-                const gx = -1.0 + (c + 0.5) * stepX;
-                gridData[ptr] = gx;
-                gridData[ptr + 1] = gy;
-                jitterData[ptr] = (rand() - 0.5) * stepX * 0.72;
-                jitterData[ptr + 1] = (rand() - 0.5) * stepY * 0.72;
-                ptr += 2;
-            }
-        }
+        bindStaticAttrib(sim.size, 'a_size');
+        bindStaticAttrib(sim.kind, 'a_kind');
+        bindStaticAttrib(sim.edge, 'a_edge');
 
-        const gridBuf = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf);
-        gl.bufferData(gl.ARRAY_BUFFER, gridData, gl.STATIC_DRAW);
-        const aGrid = gl.getAttribLocation(program, 'a_grid');
-        gl.enableVertexAttribArray(aGrid);
-        gl.vertexAttribPointer(aGrid, 2, gl.FLOAT, false, 0, 0);
+        const uViewport = gl.getUniformLocation(program, 'u_viewport');
+        const uDpr = gl.getUniformLocation(program, 'u_dpr');
+        const uPlayColor = gl.getUniformLocation(program, 'u_playColor');
+        const uNoteColor = gl.getUniformLocation(program, 'u_noteColor');
+        const uActiveColor = gl.getUniformLocation(program, 'u_activeColor');
+        const uBaseAlpha = gl.getUniformLocation(program, 'u_baseAlpha');
 
-        const jitterBuf = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, jitterBuf);
-        gl.bufferData(gl.ARRAY_BUFFER, jitterData, gl.STATIC_DRAW);
-        const aJitter = gl.getAttribLocation(program, 'a_jitter');
-        gl.enableVertexAttribArray(aJitter);
-        gl.vertexAttribPointer(aJitter, 2, gl.FLOAT, false, 0, 0);
-
-        const iconTex = gl.createTexture();
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, iconTex);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TEX_SIZE, TEX_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, iconRGBA);
-
-        const uniforms = {
-            time: gl.getUniformLocation(program, 'u_time'),
-            resolution: gl.getUniformLocation(program, 'u_resolution'),
-            dpr: gl.getUniformLocation(program, 'u_dpr'),
-            scroll: gl.getUniformLocation(program, 'u_scroll'),
-            pointer: gl.getUniformLocation(program, 'u_pointer'),
-            pointerActive: gl.getUniformLocation(program, 'u_pointerActive'),
-            iconTex: gl.getUniformLocation(program, 'u_iconTex'),
-            ambientColor: gl.getUniformLocation(program, 'u_ambientColor'),
-            playColor: gl.getUniformLocation(program, 'u_playColor'),
-            noteColor: gl.getUniformLocation(program, 'u_noteColor'),
-            accentColor: gl.getUniformLocation(program, 'u_accentColor'),
-            isDark: gl.getUniformLocation(program, 'u_isDark')
-        };
-
-        gl.uniform1i(uniforms.iconTex, 0);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-        let curDpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        let width = 1;
-        let height = 1;
+        const prefersReducedMotion = !!(window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-        function resize() {
-            curDpr = Math.min(window.devicePixelRatio || 1, 1.5);
-            width = Math.max(1, Math.floor(window.innerWidth * curDpr));
-            height = Math.max(1, Math.floor(window.innerHeight * curDpr));
-            if (canvas.width !== width || canvas.height !== height) {
-                canvas.width = width;
-                canvas.height = height;
+        let curDpr = Math.min(window.devicePixelRatio || 1, 2.0);
+
+        function resize(snap) {
+            curDpr = Math.min(window.devicePixelRatio || 1, 2.0);
+            const w = Math.max(1, Math.floor(window.innerWidth * curDpr));
+            const h = Math.max(1, Math.floor(window.innerHeight * curDpr));
+            if (canvas.width !== w || canvas.height !== h) {
+                canvas.width = w;
+                canvas.height = h;
             }
-            gl.viewport(0, 0, width, height);
+            gl.viewport(0, 0, w, h);
+            sim.layout(snap);
         }
-        resize();
+        resize(true);
 
-        const initialPalette = THEMES[getCurrentThemeKey()];
-        const currentPalette = {
-            ambient: [...initialPalette.ambient],
-            play: [...initialPalette.play],
-            note: [...initialPalette.note],
-            accent: [...initialPalette.accent],
-            isDark: initialPalette.isDark
+        const initTheme = THEMES[getThemeKey()];
+        const curTheme = {
+            play: [...initTheme.play],
+            note: [...initTheme.note],
+            active: [...initTheme.active],
+            baseAlpha: initTheme.baseAlpha
         };
-        let targetPalette = initialPalette;
+        let targetTheme = initTheme;
 
-        let targetPtrX = 0, targetPtrY = 0;
-        let smoothPtrX = 0, smoothPtrY = 0;
-        let targetPtrActive = 0, smoothPtrActive = 0;
-        let smoothScroll = window.scrollY || 0;
-        let elapsedSec = 0;
+        function render(dt, t) {
+            const ease = Math.min(1, (dt || 0.016) * 7.5);
+            for (let c = 0; c < 3; c++) {
+                curTheme.play[c] = lerp(curTheme.play[c], targetTheme.play[c], ease);
+                curTheme.note[c] = lerp(curTheme.note[c], targetTheme.note[c], ease);
+                curTheme.active[c] = lerp(curTheme.active[c], targetTheme.active[c], ease);
+            }
+            curTheme.baseAlpha = lerp(curTheme.baseAlpha, targetTheme.baseAlpha, ease);
 
-        function lerpColor(cur, dst, t) {
-            cur[0] = lerp(cur[0], dst[0], t);
-            cur[1] = lerp(cur[1], dst[1], t);
-            cur[2] = lerp(cur[2], dst[2], t);
-        }
+            if (!prefersReducedMotion) {
+                sim.step(dt, t);
+            }
 
-        function renderFrame(dt) {
-            elapsedSec += dt;
+            gl.bindBuffer(gl.ARRAY_BUFFER, posBuf);
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, sim.posInterleaved);
 
-            const themeEase = Math.min(1, dt * 6.5);
-            lerpColor(currentPalette.ambient, targetPalette.ambient, themeEase);
-            lerpColor(currentPalette.play, targetPalette.play, themeEase);
-            lerpColor(currentPalette.note, targetPalette.note, themeEase);
-            lerpColor(currentPalette.accent, targetPalette.accent, themeEase);
-            currentPalette.isDark = lerp(currentPalette.isDark, targetPalette.isDark, themeEase);
+            gl.bindBuffer(gl.ARRAY_BUFFER, energyBuf);
+            gl.bufferSubData(gl.ARRAY_BUFFER, 0, sim.energy);
 
-            const ptrEase = Math.min(1, dt * 4.0 || 0.10);
-            smoothPtrX = lerp(smoothPtrX, targetPtrX, ptrEase);
-            smoothPtrY = lerp(smoothPtrY, targetPtrY, ptrEase);
-            smoothPtrActive = lerp(smoothPtrActive, targetPtrActive, ptrEase);
-            smoothScroll = lerp(smoothScroll, window.scrollY || 0, ptrEase);
-
+            const { vw, vh } = sim.getViewport();
             gl.clearColor(0, 0, 0, 0);
             gl.clear(gl.COLOR_BUFFER_BIT);
 
-            gl.uniform1f(uniforms.time, elapsedSec);
-            gl.uniform2f(uniforms.resolution, width, height);
-            gl.uniform1f(uniforms.dpr, curDpr);
-            gl.uniform1f(uniforms.scroll, smoothScroll);
-            gl.uniform2f(uniforms.pointer, smoothPtrX, smoothPtrY);
-            gl.uniform1f(uniforms.pointerActive, smoothPtrActive);
+            gl.uniform2f(uViewport, vw, vh);
+            gl.uniform1f(uDpr, curDpr);
+            gl.uniform3fv(uPlayColor, curTheme.play);
+            gl.uniform3fv(uNoteColor, curTheme.note);
+            gl.uniform3fv(uActiveColor, curTheme.active);
+            gl.uniform1f(uBaseAlpha, curTheme.baseAlpha);
 
-            gl.uniform3fv(uniforms.ambientColor, currentPalette.ambient);
-            gl.uniform3fv(uniforms.playColor, currentPalette.play);
-            gl.uniform3fv(uniforms.noteColor, currentPalette.note);
-            gl.uniform3fv(uniforms.accentColor, currentPalette.accent);
-            gl.uniform1f(uniforms.isDark, currentPalette.isDark);
-
-            gl.drawArrays(gl.POINTS, 0, count);
+            gl.drawArrays(gl.POINTS, 0, sim.count);
         }
 
-        function syncTargetTheme() {
-            targetPalette = THEMES[getCurrentThemeKey()];
+        const observer = new MutationObserver(() => {
+            targetTheme = THEMES[getThemeKey()];
             if (prefersReducedMotion) {
-                Object.keys(currentPalette).forEach(k => {
-                    currentPalette[k] = Array.isArray(targetPalette[k]) ? [...targetPalette[k]] : targetPalette[k];
-                });
-                renderFrame(0);
+                curTheme.play = [...targetTheme.play];
+                curTheme.note = [...targetTheme.note];
+                curTheme.active = [...targetTheme.active];
+                curTheme.baseAlpha = targetTheme.baseAlpha;
+                render(0, 0);
             }
-        }
-
-        const themeObserver = new MutationObserver(syncTargetTheme);
-        themeObserver.observe(document.documentElement, {
+        });
+        observer.observe(document.documentElement, {
             attributes: true,
             attributeFilter: ['data-theme']
         });
 
-        window.addEventListener('pointermove', (e) => {
-            const vw = window.innerWidth || 1;
-            const vh = window.innerHeight || 1;
-            targetPtrX = (e.clientX / vw) * 2.0 - 1.0;
-            targetPtrY = (e.clientY / vh) * 2.0 - 1.0;
-            targetPtrActive = 1.0;
-        }, { passive: true });
-
-        document.addEventListener('pointerleave', () => {
-            targetPtrActive = 0.0;
-        }, { passive: true });
-
         window.addEventListener('resize', () => {
-            resize();
-            if (prefersReducedMotion) renderFrame(0);
+            resize(false);
+            if (prefersReducedMotion) render(0, 0);
         }, { passive: true });
 
         if (prefersReducedMotion) {
-            renderFrame(0);
+            render(0, 0);
             return true;
         }
 
         let rafId = 0;
         let lastTime = performance.now();
+        let elapsed = 0;
 
         function loop(now) {
             if (document.hidden) {
@@ -504,7 +557,8 @@
             }
             const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
             lastTime = now;
-            renderFrame(dt);
+            elapsed += dt;
+            render(dt, elapsed);
             rafId = requestAnimationFrame(loop);
         }
 
@@ -519,87 +573,80 @@
         return true;
     }
 
-    // Lightweight 2D Canvas fallback if WebGL is unavailable
-    function initCanvas2DFallback(canvas, iconRGBA) {
+    function initCanvas2DFallback(canvas, sim) {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        let w = 1, h = 1, dpr = 1;
-        function resize() {
-            dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-            w = window.innerWidth;
-            h = window.innerHeight;
-            canvas.width = Math.floor(w * dpr);
-            canvas.height = Math.floor(h * dpr);
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        }
-        resize();
-        window.addEventListener('resize', resize, { passive: true });
-
-        const cols = 72;
-        const rows = 54;
         const prefersReducedMotion = !!(window.matchMedia &&
             window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-        function draw(t) {
-            ctx.clearRect(0, 0, w, h);
-            const isDark = getCurrentThemeKey() === 'dark';
-            const minDim = Math.min(w, h);
-            const iconBox = minDim * 0.76;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+        function resize(snap) {
+            dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+            const w = window.innerWidth || 1;
+            const h = window.innerHeight || 1;
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            sim.layout(snap);
+        }
+        resize(true);
+        window.addEventListener('resize', () => {
+            resize(false);
+            if (prefersReducedMotion) draw(0, 0);
+        }, { passive: true });
 
-            for (let r = 0; r < rows; r++) {
-                const v = r / (rows - 1);
-                const pyBase = h * (0.04 + v * 0.92);
-                for (let c = 0; c < cols; c++) {
-                    const u = c / (cols - 1);
-                    const px = w * (0.04 + u * 0.92);
-                    const drift = Math.sin(v * 7.5 - t * 0.65 + u * 2.2) * 2.5;
+        function draw(dt, t) {
+            if (!prefersReducedMotion) sim.step(dt, t);
+            const { vw, vh } = sim.getViewport();
+            ctx.clearRect(0, 0, vw, vh);
 
-                    const ix = Math.floor(((px - w * 0.5) / iconBox + 0.5) * TEX_SIZE);
-                    const iy = Math.floor(((pyBase - h * 0.5) / iconBox + 0.5) * TEX_SIZE);
-                    let play = 0, note = 0;
-                    if (ix >= 0 && ix < TEX_SIZE && iy >= 0 && iy < TEX_SIZE) {
-                        const idx = (iy * TEX_SIZE + ix) * 4;
-                        play = iconRGBA[idx] / 255;
-                        note = iconRGBA[idx + 1] / 255;
-                    }
+            const isDark = getThemeKey() === 'dark';
+            const playFill = isDark ? 'rgba(224, 159, 130,' : 'rgba(124, 63, 35,';
+            const noteFill = isDark ? 'rgba(255, 237, 228,' : 'rgba(35, 25, 21,';
+            const baseA = isDark ? 0.62 : 0.48;
 
-                    const union = Math.max(play, note);
-                    const py = pyBase + drift * (1 - union * 0.6);
-                    const alpha = 0.10 + union * (isDark ? 0.54 : 0.44);
-
-                    ctx.fillStyle = isDark
-                        ? (note > 0.4 ? 'rgba(243, 183, 155,' + alpha.toFixed(2) + ')' : 'rgba(224, 159, 130,' + alpha.toFixed(2) + ')')
-                        : 'rgba(124, 63, 35,' + alpha.toFixed(2) + ')';
-                    ctx.beginPath();
-                    ctx.arc(px, py, 1.0 + union * 1.1, 0, Math.PI * 2);
-                    ctx.fill();
-                }
+            for (let i = 0; i < sim.count; i++) {
+                const x = sim.posInterleaved[i * 2];
+                const y = sim.posInterleaved[i * 2 + 1];
+                const e = sim.energy[i];
+                const r = (sim.size[i] + e * 1.1) * 0.5;
+                const a = Math.min(0.95, baseA + sim.edge[i] * 0.18 + e * 0.32);
+                ctx.fillStyle = (sim.kind[i] > 0.5 ? noteFill : playFill) + a.toFixed(2) + ')';
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
             }
         }
 
         if (prefersReducedMotion) {
-            draw(0);
+            draw(0, 0);
             return;
         }
 
-        const start = performance.now();
-        function frame(now) {
+        let lastTime = performance.now();
+        let elapsed = 0;
+        function loop(now) {
             if (!document.hidden) {
-                draw((now - start) / 1000);
+                const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+                lastTime = now;
+                elapsed += dt;
+                draw(dt, elapsed);
             }
-            requestAnimationFrame(frame);
+            requestAnimationFrame(loop);
         }
-        requestAnimationFrame(frame);
+        requestAnimationFrame(loop);
     }
 
     function boot() {
         const canvas = document.getElementById('contourTideCanvas');
         if (!canvas) return;
-        const iconRGBA = buildVectorIconRGBA(TEX_SIZE);
-        if (!iconRGBA) return;
-        if (!initWebGL(canvas, iconRGBA)) {
-            initCanvas2DFallback(canvas, iconRGBA);
+        const isMobile = window.innerWidth < 768;
+        const particles = sampleVectorParticles(isMobile);
+        if (!particles || !particles.length) return;
+        const sim = createSimulation(particles);
+        if (!initWebGL(canvas, sim)) {
+            initCanvas2DFallback(canvas, sim);
         }
     }
 
