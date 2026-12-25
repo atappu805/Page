@@ -1,54 +1,43 @@
 /* ==========================================================
-   PixelMusic — Contour Tide Particle Ocean + App Icon Relief
-   Inspired by React Bits Pro "Contour Tide":
-   GPU-accelerated WebGL particle ocean rolling in waves with
-   PixelMusic's app icon sculpted into the contour tide field.
+   PixelMusic — Contour Tide Particle Icon Background
+   Uses the exact Android monochrome vector paths from
+   PixelMusicApp/PixelMusic (ic_launcher_monochrome.xml)
+   to sculpt the app icon out of calm, gently breathing
+   Contour Tide particles.
    Zero dependencies, adaptive Light/Dark Material 3 tokens,
-   pointer swell, parallax drift, click ripples, and 2D fallback.
+   prefers-reduced-motion support, and 2D Canvas fallback.
    ========================================================== */
 (function () {
     'use strict';
 
-    const ICON_SRC = './Gemini_Generated_Image_9tunck9tunck9tun.png';
-    const TEX_SIZE = 128;
+    const TEX_SIZE = 256;
 
-    const CONFIG = {
-        density: 1.0,
-        particleSize: 1.0,
-        waveHeight: 1.0,
-        choppiness: 0.85,
-        wavelength: 1.0,
-        windAngle: 0,
-        horizon: 0.10,
-        fog: 1.0,
-        glow: 0.35,
-        foam: 1.0,
-        speed: 0.85,
-        interactive: true,
-        parallax: 1.0,
-        swell: 1.0,
-        swellRadius: 0.9,
-        clickRipples: true,
-        dpr: 1.5
-    };
+    // Exact SVG vector paths from PixelMusicApp/PixelMusic:
+    // app/src/main/res/drawable/ic_launcher_monochrome.xml (viewport 600x600, evenodd)
+    const ICON_PLAY_PATH =
+        'M 191.6 53.5 C 180.5 55.6 167 60.4 156.9 65.7 C 122.7 83.7 96.2 120.2 91 156.5 C 90.2 162.3 90 203 90.2 301.5 L 90.5 438.5 L 93.2 448.2 C 108 501.8 146.4 534.2 198 536.7 C 229.2 538.1 257.6 528.8 296.5 504.2 C 344.1 474.1 352 469.5 367.8 462.5 C 382.6 456 398.2 450.8 416 446.6 C 450.3 438.4 456.9 436.7 466 433.3 C 504.5 419 530.6 395.2 541.5 364.6 C 546.3 351.4 548 340.4 548 323.9 C 548 296.9 540.8 273.1 525.8 250.5 C 516.5 236.4 503.6 224.7 472 201.9 C 442.2 180.3 408.9 156.7 376 133.8 C 365.3 126.4 346.8 113.6 335 105.3 C 278.9 66.3 270.5 61.6 245.6 55.4 C 232.6 52.1 204.3 51.1 191.6 53.5 Z ' +
+        'M 231.2 81.4 C 247.9 84.4 261.4 90.2 279.8 102.4 C 290.4 109.4 293.1 111.8 288.9 110.6 C 283.8 109.2 260.3 108.7 252 109.9 C 201.6 117.3 159.6 161.8 153.1 214.5 C 152.5 219.4 152 231.4 152 241 C 152 276 147.5 291.2 128.2 321 L 120.2 333.2 L 119.5 248.4 C 118.9 171 119 162.8 120.5 155.5 C 128.2 119.1 158.4 89 195 81.5 C 203.5 79.8 221.6 79.7 231.2 81.4 Z ' +
+        'M 297.3 136.5 C 310.2 138.7 321.1 142.5 335.5 149.5 C 353.1 158.1 369.2 168.8 458.5 231.6 C 479.6 246.4 494.4 260.6 501.4 272.5 C 517.3 299.9 519.9 333.4 508 359.7 C 500.4 376.5 484.7 392.1 466.2 401.4 C 455.7 406.7 444.2 410.3 419.9 416 C 395.8 421.6 382.9 425.5 369 431 C 346.2 440.1 327.3 450.3 299.8 468.1 C 263.9 491.4 245.4 497.7 216 496.7 C 194.9 496 179.3 491.1 163.3 480.2 C 144.8 467.5 130.5 445.8 125.9 423.5 C 120.3 396.6 126.7 375 151.1 338.3 C 161 323.5 166.3 313.2 170.5 300.5 C 176 284.2 177.1 276.5 178 246 C 178.5 230.3 179.4 215.2 180 212.5 C 188.1 173.9 216.4 144.7 253.5 136.5 C 261.9 134.7 286.8 134.7 297.3 136.5 Z';
+
+    const ICON_NOTE_PATH =
+        'M 351.5 192.9 C 346 194.4 317.4 201.9 288 209.6 C 255.5 218 233.4 224.3 231.6 225.5 C 230 226.6 227.7 228.8 226.6 230.3 C 224.5 233.1 224.5 233.9 224.2 301.5 L 223.9 369.8 L 219.3 368.4 C 208.8 365.2 196.4 367.1 183.6 373.8 C 163.1 384.5 152.1 405.5 157.5 423.6 C 162.8 441.5 182.2 452.4 202.7 448.9 C 221.9 445.7 239.5 430.7 246.6 411.5 C 248.3 406.9 248.5 402.3 248.8 355.3 L 249.1 304.1 L 252.8 303.1 C 274.9 297.4 352.2 278 353 278 C 353.6 278 354 289.6 354 310.6 L 354 343.2 L 351.8 342.5 C 350.5 342.2 346.3 341.6 342.3 341.3 C 321.7 339.7 299.2 355.9 292 377.6 C 289.2 385.9 289.5 397 292.8 404.2 C 295.9 411.2 303.2 418.5 310.9 422.2 C 322.9 427.9 340 427.2 351.6 420.4 C 362 414.3 370.8 403.7 375.8 391.2 L 378.5 384.5 L 378.8 292.5 C 379 202 379 200.4 377 197.2 C 374.4 193 369.4 190 365 190.1 C 363.1 190.1 357 191.4 351.5 192.9 Z ' +
+        'M 354 242.4 L 354 252.8 L 329.8 258.9 C 316.4 262.2 293.4 268.1 278.5 272 C 263.7 275.8 250.9 279 250.3 279 C 249.3 279 249 276.3 249 268.7 L 249 258.5 L 300.8 245.3 C 329.2 238.1 352.8 232.1 353.3 232.1 C 353.7 232 354 236.7 354 242.4 Z';
 
     const THEMES = {
         light: {
             bg: [0.980, 0.961, 0.937],       // #faf5ef (--dp-color-ground)
-            water: [0.690, 0.560, 0.490],    // warm muted taupe-terracotta ink
-            crest: [0.486, 0.247, 0.137],    // #7c3f23 (--dp-color-primary)
-            icon: [0.365, 0.247, 0.192],     // #5d3f31 (--dp-color-field)
-            note: [0.980, 0.961, 0.937],     // parchment cutout inside ink icon
-            rim: [0.486, 0.247, 0.137],      // crisp terracotta contour rim
+            ambient: [0.710, 0.595, 0.530],  // subtle warm taupe contour dots
+            play: [0.486, 0.247, 0.137],     // #7c3f23 (--dp-color-primary)
+            note: [0.365, 0.247, 0.192],     // #5d3f31 (--dp-color-field)
+            accent: [0.706, 0.416, 0.286],   // #b46a49 (--dp-color-art-accent)
             isDark: 0.0
         },
         dark: {
             bg: [0.098, 0.075, 0.067],       // #191311 (--dp-color-ground dark)
-            water: [0.490, 0.310, 0.235],    // warm ember-cocoa water
-            crest: [0.878, 0.624, 0.510],    // #e09f82 (--dp-color-art-accent dark)
-            icon: [0.780, 0.480, 0.355],     // luminous terracotta relief
-            note: [1.000, 0.929, 0.894],     // #ffede4 gleaming musical note crest
-            rim: [0.953, 0.718, 0.608],      // #f3b79b (--dp-color-highlight dark)
+            ambient: [0.470, 0.310, 0.240],  // subtle warm cocoa contour dots
+            play: [0.878, 0.624, 0.510],     // #e09f82 (--dp-color-art-accent dark)
+            note: [0.953, 0.718, 0.608],     // #f3b79b (--dp-color-highlight dark)
+            accent: [1.000, 0.929, 0.894],   // #ffede4 soft crest highlight
             isDark: 1.0
         }
     };
@@ -75,11 +64,11 @@
                 for (let x = 0; x < size; x++) {
                     const xm = x > 0 ? x - 1 : 0;
                     const xp = x < size - 1 ? x + 1 : size - 1;
-                    const sum =
+                    dst[y * size + x] = (
                         cur[ym * size + xm] + cur[ym * size + x] + cur[ym * size + xp] +
                         cur[y * size + xm] + cur[y * size + x] + cur[y * size + xp] +
-                        cur[yp * size + xm] + cur[yp * size + x] + cur[yp * size + xp];
-                    dst[y * size + x] = sum / 9.0;
+                        cur[yp * size + xm] + cur[yp * size + x] + cur[yp * size + xp]
+                    ) / 9.0;
                 }
             }
             const tmp = cur;
@@ -89,184 +78,70 @@
         return cur;
     }
 
-    function computeEdge(field, size) {
-        const edge = new Float32Array(size * size);
-        for (let y = 1; y < size - 1; y++) {
-            for (let x = 1; x < size - 1; x++) {
-                const gx = field[y * size + (x + 1)] - field[y * size + (x - 1)];
-                const gy = field[(y + 1) * size + x] - field[(y - 1) * size + x];
-                edge[y * size + x] = clamp01(Math.sqrt(gx * gx + gy * gy) * 2.4);
-            }
-        }
-        return edge;
-    }
-
-    function packIconRGBA(bodyField, noteField, ridgeField, size) {
-        const smoothBody = boxBlur(bodyField, size, 2);
-        const smoothNote = boxBlur(noteField, size, 1);
-        const bodyEdge = computeEdge(smoothBody, size);
-        const noteEdge = computeEdge(smoothNote, size);
-        const rgba = new Uint8Array(size * size * 4);
-
-        for (let i = 0; i < size * size; i++) {
-            const b = clamp01(smoothBody[i]);
-            const n = clamp01(smoothNote[i]);
-            const r = clamp01(ridgeField[i]);
-            const e = clamp01(Math.max(bodyEdge[i] * 0.9, noteEdge[i] * 1.15));
-            const idx = i * 4;
-            rgba[idx] = Math.round(b * 255);
-            rgba[idx + 1] = Math.round(n * 255);
-            rgba[idx + 2] = Math.round(r * 255);
-            rgba[idx + 3] = Math.round(e * 255);
-        }
-        return rgba;
-    }
-
-    // Procedural fallback matching PixelMusic's rounded play-triangle + beamed note
-    function buildProceduralIconRGBA(size) {
-        const body = new Float32Array(size * size);
-        const note = new Float32Array(size * size);
-        const ridge = new Float32Array(size * size);
-
-        const ax = 0.30, ay = 0.22;
-        const bx = 0.78, by = 0.50;
-        const cx = 0.30, cy = 0.78;
-
-        function distToSegment(px, py, x1, y1, x2, y2) {
-            const dx = x2 - x1;
-            const dy = y2 - y1;
-            const lenSq = dx * dx + dy * dy;
-            let t = lenSq > 0 ? ((px - x1) * dx + (py - y1) * dy) / lenSq : 0;
-            t = clamp01(t);
-            const sx = x1 + t * dx;
-            const sy = y1 + t * dy;
-            return Math.hypot(px - sx, py - sy);
-        }
-
-        function sign(px, py, x1, y1, x2, y2) {
-            return (px - x2) * (y1 - y2) - (x1 - x2) * (py - y2);
-        }
-
-        for (let y = 0; y < size; y++) {
-            const py = (y + 0.5) / size;
-            for (let x = 0; x < size; x++) {
-                const px = (x + 0.5) / size;
-                const d1 = sign(px, py, ax, ay, bx, by);
-                const d2 = sign(px, py, bx, by, cx, cy);
-                const d3 = sign(px, py, cx, cy, ax, ay);
-                const insideTri = (d1 >= 0 && d2 >= 0 && d3 >= 0) || (d1 <= 0 && d2 <= 0 && d3 <= 0);
-                const edgeDist = Math.min(
-                    distToSegment(px, py, ax, ay, bx, by),
-                    distToSegment(px, py, bx, by, cx, cy),
-                    distToSegment(px, py, cx, cy, ax, ay)
-                );
-                const sd = insideTri ? -edgeDist : edgeDist;
-                const roundedSd = sd - 0.085;
-                const idx = y * size + x;
-                if (roundedSd <= 0) {
-                    body[idx] = 1.0;
-                    const depth = clamp01(-roundedSd / 0.22);
-                    ridge[idx] = 0.45 + 0.55 * Math.sin(depth * 11.0) * 0.5 + 0.25 * depth;
-                }
-
-                // Beamed eighth note silhouette inside the play triangle
-                const h1 = Math.hypot((px - 0.415) / 0.056, (py - 0.605) / 0.044) <= 1.0;
-                const h2 = Math.hypot((px - 0.560) / 0.056, (py - 0.568) / 0.044) <= 1.0;
-                const stem1 = px >= 0.442 && px <= 0.474 && py >= 0.398 && py <= 0.605;
-                const stem2 = px >= 0.587 && px <= 0.619 && py >= 0.372 && py <= 0.568;
-                const beamTop = 0.402 - (px - 0.442) * 0.16;
-                const beam = px >= 0.442 && px <= 0.619 && py >= beamTop && py <= beamTop + 0.056;
-                if (h1 || h2 || stem1 || stem2 || beam) {
-                    note[idx] = 1.0;
-                }
-            }
-        }
-        return packIconRGBA(body, note, ridge, size);
-    }
-
-    // Extract exact play-triangle + musical note + contour layers from the actual app icon PNG
-    function extractIconRGBAFromImage(img, size) {
+    // Rasterize the exact Android vector XML paths into an RGBA mask texture:
+    // R = outer play-triangle contour ribbon, G = musical note, B = soft halo, A = crisp edge
+    function buildVectorIconRGBA(size) {
         const off = document.createElement('canvas');
         off.width = size;
         off.height = size;
         const ctx = off.getContext('2d', { willReadFrequently: true });
-        if (!ctx) return null;
-        ctx.clearRect(0, 0, size, size);
-        ctx.drawImage(img, 0, 0, size, size);
+        if (!ctx || typeof Path2D === 'undefined') return null;
 
-        let pixels;
-        try {
-            pixels = ctx.getImageData(0, 0, size, size).data;
-        } catch (_) {
-            return null;
-        }
+        // Center the 600x600 vector cleanly with balanced padding (bbox X: 90..548, Y: 51..538)
+        const scale = (size * 0.86) / 600;
+        const offsetX = (size - 600 * scale) * 0.5 - 16 * scale;
+        const offsetY = (size - 600 * scale) * 0.5 + 4 * scale;
 
-        const total = size * size;
-        const triMask = new Uint8Array(total);
-        const ridge = new Float32Array(total);
+        function rasterizePath(d) {
+            ctx.clearRect(0, 0, size, size);
+            ctx.save();
+            ctx.translate(offsetX, offsetY);
+            ctx.scale(scale, scale);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill(new Path2D(d), 'evenodd');
+            ctx.restore();
 
-        for (let i = 0; i < total; i++) {
-            const p = i * 4;
-            const r = pixels[p] / 255;
-            const g = pixels[p + 1] / 255;
-            const b = pixels[p + 2] / 255;
-            const a = pixels[p + 3] / 255;
-            const maxC = Math.max(r, g, b);
-            const minC = Math.min(r, g, b);
-            const sat = maxC > 0.001 ? (maxC - minC) / maxC : 0;
-            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-
-            if (a > 0.5 && sat > 0.15 && lum < 0.93) {
-                triMask[i] = 1;
-                ridge[i] = clamp01(0.35 + (1.0 - lum) * 0.55 + sat * 0.25);
+            const data = ctx.getImageData(0, 0, size, size).data;
+            const out = new Float32Array(size * size);
+            for (let i = 0; i < size * size; i++) {
+                out[i] = data[i * 4 + 3] / 255;
             }
+            return out;
         }
 
-        // Flood-fill from image border through non-triangle pixels to isolate enclosed white note
-        const outside = new Uint8Array(total);
-        const queue = new Int32Array(total);
-        let head = 0;
-        let tail = 0;
+        const playMask = rasterizePath(ICON_PLAY_PATH);
+        const noteMask = rasterizePath(ICON_NOTE_PATH);
 
-        function enqueue(idx) {
-            if (!triMask[idx] && !outside[idx]) {
-                outside[idx] = 1;
-                queue[tail++] = idx;
-            }
+        const union = new Float32Array(size * size);
+        for (let i = 0; i < size * size; i++) {
+            union[i] = Math.max(playMask[i], noteMask[i]);
         }
 
-        for (let x = 0; x < size; x++) {
-            enqueue(x);
-            enqueue((size - 1) * size + x);
-        }
+        const halo = boxBlur(union, size, 5);
+        const rgba = new Uint8Array(size * size * 4);
+
         for (let y = 0; y < size; y++) {
-            enqueue(y * size);
-            enqueue(y * size + (size - 1));
-        }
+            for (let x = 0; x < size; x++) {
+                const i = y * size + x;
+                const p = playMask[i];
+                const n = noteMask[i];
+                const h = halo[i];
 
-        while (head < tail) {
-            const cur = queue[head++];
-            const cx = cur % size;
-            const cy = (cur - cx) / size;
-            if (cx > 0) enqueue(cur - 1);
-            if (cx < size - 1) enqueue(cur + 1);
-            if (cy > 0) enqueue(cur - size);
-            if (cy < size - 1) enqueue(cur + size);
-        }
+                let edge = 0;
+                if (x > 0 && x < size - 1 && y > 0 && y < size - 1) {
+                    const gx = union[i + 1] - union[i - 1];
+                    const gy = union[i + size] - union[i - size];
+                    edge = clamp01(Math.sqrt(gx * gx + gy * gy) * 1.4);
+                }
 
-        const body = new Float32Array(total);
-        const note = new Float32Array(total);
-        for (let i = 0; i < total; i++) {
-            if (triMask[i]) {
-                body[i] = 1.0;
-            } else if (!outside[i]) {
-                body[i] = 1.0;
-                note[i] = 1.0;
-                ridge[i] = 1.0;
+                const idx = i * 4;
+                rgba[idx] = Math.round(clamp01(p) * 255);
+                rgba[idx + 1] = Math.round(clamp01(n) * 255);
+                rgba[idx + 2] = Math.round(clamp01(h) * 255);
+                rgba[idx + 3] = Math.round(edge * 255);
             }
         }
-
-        return packIconRGBA(body, note, ridge, size);
+        return rgba;
     }
 
     const VERTEX_SHADER_SRC = `
@@ -281,167 +156,90 @@
         uniform float u_scroll;
         uniform vec2 u_pointer;
         uniform float u_pointerActive;
-        uniform vec4 u_ripples[6];
         uniform sampler2D u_iconTex;
-        uniform float u_isDark;
 
-        varying float v_crest;
-        varying float v_depth;
-        varying float v_iconBody;
-        varying float v_iconNote;
-        varying float v_iconRim;
-        varying float v_iconRidge;
+        varying float v_play;
+        varying float v_note;
+        varying float v_halo;
+        varying float v_edge;
+        varying float v_shimmer;
         varying float v_edgeFade;
 
         void main() {
             float aspect = u_resolution.x / max(1.0, u_resolution.y);
-            float t = u_time * 0.85;
+            float t = u_time * 0.42;
 
-            // World-space ocean plane
-            float spreadX = mix(2.15, 3.05, clamp((aspect - 0.6) / 1.2, 0.0, 1.0));
-            float x0 = (a_grid.x + a_jitter.x) * spreadX;
-            float z0 = (a_grid.y + a_jitter.y) * 2.25;
+            vec2 pos = a_grid + a_jitter;
 
-            float scrollShift = u_scroll * 0.00045;
+            // Calm, subtle contour-tide drift (no choppy waves or tap ripples)
+            float scrollPhase = u_scroll * 0.00055;
+            float drift =
+                sin(pos.y * 5.2 - t * 0.95 + pos.x * 1.8 - scrollPhase) * 0.009 +
+                cos(pos.x * 4.1 + t * 0.65 - pos.y * 2.2) * 0.006;
 
-            // Multi-octave rolling Gerstner-like contour swells rolling toward viewer (+z)
-            vec2 p = vec2(x0, z0);
-            float w1Phase = z0 * 2.55 - t * 1.15 + sin(x0 * 0.85 + t * 0.25) * 0.55 - scrollShift * 2.2;
-            float w2Phase = (z0 * 0.88 + x0 * 0.47) * 4.10 - t * 1.55 + 1.3;
-            float w3Phase = (z0 * 0.92 - x0 * 0.39) * 6.40 - t * 2.05 + 2.7;
-            float w4Phase = (z0 * 1.45 + x0 * 1.15) * 2.15 + t * 0.72;
-
-            float yWave =
-                sin(w1Phase) * 0.115 +
-                sin(w2Phase) * 0.058 +
-                sin(w3Phase) * 0.028 +
-                cos(w4Phase) * 0.036;
-
-            // Choppiness: bunch particles horizontally toward wave crests
-            float chop = 0.055;
-            float xDisplace =
-                cos(w2Phase) * chop * 0.45 -
-                cos(w3Phase) * chop * 0.25;
-            float zDisplace =
-                cos(w1Phase) * chop * 0.95 +
-                cos(w2Phase) * chop * 0.40;
-
-            float crest = clamp((yWave + 0.14) / 0.30, 0.0, 1.0);
-            crest = pow(crest, 1.55);
-
-            // Sample PixelMusic App Icon topography (aspect-corrected so icon stays 1:1)
-            float iconScale = aspect < 0.85 ? 1.38 : 1.72;
-            vec2 iconCenter = vec2(0.0, -0.04);
+            // Aspect-corrected 1:1 UV spanning ~65% of the smaller viewport dimension
+            float minSpan = min(aspect, 1.0) * 2.0;
+            float iconSize = minSpan * 0.76;
+            vec2 iconPos = vec2(pos.x * aspect, pos.y);
             vec2 iconUV = vec2(
-                (x0 - iconCenter.x) / iconScale + 0.5,
-                (z0 - iconCenter.y) / (iconScale * 0.92) + 0.5
+                iconPos.x / iconSize + 0.5,
+                0.5 - iconPos.y / iconSize
             );
 
-            float inIconBounds = step(0.0, iconUV.x) * step(iconUV.x, 1.0) *
-                                 step(0.0, iconUV.y) * step(iconUV.y, 1.0);
-            vec4 iconSample = texture2D(u_iconTex, clamp(iconUV, 0.0, 1.0)) * inIconBounds;
+            float inBounds = step(0.0, iconUV.x) * step(iconUV.x, 1.0) *
+                             step(0.0, iconUV.y) * step(iconUV.y, 1.0);
+            vec4 iconSample = texture2D(u_iconTex, clamp(iconUV, 0.0, 1.0)) * inBounds;
 
-            float iconBody = iconSample.r;
-            float iconNote = iconSample.g;
-            float iconRidge = iconSample.b;
-            float iconRim = iconSample.a;
+            float playMask = iconSample.r;
+            float noteMask = iconSample.g;
+            float haloMask = iconSample.b;
+            float edgeMask = iconSample.a;
+            float iconUnion = max(playMask, noteMask);
 
-            // Sculpt the app icon out of the rolling particle ocean
-            float contourPulse = sin((iconRidge * 10.0) - t * 1.4 + z0 * 2.0) * 0.5 + 0.5;
-            float iconLift = iconBody * (0.24 + iconRidge * 0.09 + contourPulse * 0.035);
-            float noteLift = mix(-0.08, 0.13, u_isDark) * iconNote;
+            // Soft contour shimmer moving slowly across the icon
+            float shimmer = sin(pos.x * 3.8 - pos.y * 3.2 - t * 1.15) * 0.5 + 0.5;
 
-            // Interactive pointer swell
-            vec2 ptrWorld = vec2(u_pointer.x * spreadX * 0.82, u_pointer.y * 1.75);
-            float dPtr = length(p - ptrWorld);
-            float swell = exp(-(dPtr * dPtr) / 0.65) * 0.19 * u_pointerActive;
+            // Subtle parallax drift toward pointer
+            vec2 parallax = u_pointer * (0.014 + iconUnion * 0.012) * u_pointerActive;
+            float liftY = iconUnion * 0.012 + drift * (1.0 - iconUnion * 0.55);
 
-            // Stacked click ripples
-            float rippleY = 0.0;
-            float rippleCrest = 0.0;
-            for (int i = 0; i < 6; i++) {
-                vec4 rip = u_ripples[i];
-                if (rip.w > 0.001) {
-                    float age = u_time - rip.z;
-                    if (age >= 0.0 && age < 3.6) {
-                        vec2 rWorld = vec2(rip.x * spreadX * 0.82, rip.y * 1.75);
-                        float dist = length(p - rWorld);
-                        float radius = age * 1.35;
-                        float band = exp(-pow((dist - radius) * 3.8, 2.0));
-                        float decay = exp(-age * 1.15) * rip.w;
-                        float wave = sin((dist - radius) * 18.0) * band * decay;
-                        rippleY += wave * 0.13;
-                        rippleCrest += abs(wave) * 1.1;
-                    }
-                }
-            }
-
-            vec3 pos = vec3(
-                x0 + xDisplace,
-                yWave + iconLift + noteLift + swell + rippleY,
-                z0 + zDisplace
+            vec2 finalNDC = vec2(
+                pos.x - parallax.x + drift * 0.35,
+                pos.y + liftY + parallax.y * 0.65
             );
 
-            // Subtle parallax camera drift toward pointer
-            vec2 camShift = u_pointer * 0.14 * u_pointerActive;
-            pos.x -= camShift.x;
-            pos.z -= camShift.y * 0.45;
+            gl_Position = vec4(finalNDC, 0.0, 1.0);
 
-            // Elevated 3D perspective camera: ocean depth + clear icon silhouette
-            float pitch = 0.76;
-            float cp = cos(pitch);
-            float sp = sin(pitch);
+            float fadeX = smoothstep(1.0, 0.78, abs(a_grid.x));
+            float fadeY = smoothstep(1.0, 0.78, abs(a_grid.y));
+            v_edgeFade = fadeX * fadeY;
 
-            vec3 camPos = pos - vec3(0.0, 0.18, 0.10);
-            float ry = camPos.y * cp - camPos.z * sp;
-            float rz = camPos.y * sp + camPos.z * cp;
+            v_play = playMask;
+            v_note = noteMask;
+            v_halo = haloMask;
+            v_edge = edgeMask;
+            v_shimmer = shimmer;
 
-            float camDist = 3.85;
-            float zProj = camDist - rz;
-            float fov = 1.68;
-
-            vec2 ndc;
-            ndc.x = (camPos.x * fov) / (max(0.45, zProj) * aspect);
-            ndc.y = (ry * fov) / max(0.45, zProj) - 0.02;
-
-            gl_Position = vec4(ndc, clamp(rz * 0.15, -0.95, 0.95), 1.0);
-
-            float depth = clamp((1.5 - z0) / 3.8, 0.0, 1.0);
-            v_depth = depth;
-
-            float edgeX = smoothstep(1.0, 0.72, abs(a_grid.x));
-            float edgeZ = smoothstep(1.0, 0.68, abs(a_grid.y));
-            v_edgeFade = edgeX * edgeZ;
-
-            v_crest = clamp(crest + rippleCrest + swell * 2.2, 0.0, 1.0);
-            v_iconBody = iconBody;
-            v_iconNote = iconNote;
-            v_iconRim = iconRim;
-            v_iconRidge = contourPulse;
-
-            float baseSize = mix(2.7, 1.35, depth);
-            float boost = 1.0 + v_crest * 0.48 + iconBody * 0.34 + iconRim * 0.55 + iconNote * (u_isDark > 0.5 ? 0.45 : -0.15);
-            gl_PointSize = clamp(baseSize * boost * u_dpr, 1.1, 7.5);
+            float baseSize = 1.45;
+            float iconBoost = iconUnion * 1.35 + edgeMask * 0.35 + shimmer * iconUnion * 0.30;
+            gl_PointSize = clamp((baseSize + iconBoost) * u_dpr, 1.1, 4.8);
         }
     `;
 
     const FRAGMENT_SHADER_SRC = `
         precision highp float;
 
-        uniform vec3 u_bgColor;
-        uniform vec3 u_waterColor;
-        uniform vec3 u_crestColor;
-        uniform vec3 u_iconColor;
+        uniform vec3 u_ambientColor;
+        uniform vec3 u_playColor;
         uniform vec3 u_noteColor;
-        uniform vec3 u_rimColor;
+        uniform vec3 u_accentColor;
         uniform float u_isDark;
 
-        varying float v_crest;
-        varying float v_depth;
-        varying float v_iconBody;
-        varying float v_iconNote;
-        varying float v_iconRim;
-        varying float v_iconRidge;
+        varying float v_play;
+        varying float v_note;
+        varying float v_halo;
+        varying float v_edge;
+        varying float v_shimmer;
         varying float v_edgeFade;
 
         void main() {
@@ -449,33 +247,24 @@
             float r2 = dot(cxy, cxy);
             if (r2 > 1.0) discard;
 
-            float core = smoothstep(1.0, 0.18, r2);
-            float halo = exp(-r2 * 2.6) * 0.35;
-            float shape = clamp(core * 0.85 + halo, 0.0, 1.0);
+            float core = smoothstep(1.0, 0.16, r2);
+            float haloGlow = exp(-r2 * 2.8) * 0.30;
+            float shape = clamp(core * 0.88 + haloGlow, 0.0, 1.0);
 
-            vec3 col = mix(u_waterColor, u_crestColor, clamp(v_crest * 0.92, 0.0, 1.0));
+            float iconUnion = max(v_play, v_note);
 
-            vec3 iconTint = mix(u_iconColor, u_rimColor, v_iconRidge * 0.38 + v_crest * 0.25);
-            col = mix(col, iconTint, v_iconBody * 0.88);
-            col = mix(col, u_rimColor, clamp(v_iconRim * 0.72, 0.0, 1.0));
-            col = mix(col, u_noteColor, clamp(v_iconNote * 0.95, 0.0, 1.0));
+            vec3 col = u_ambientColor;
+            vec3 playTint = mix(u_playColor, u_accentColor, v_shimmer * 0.28 + v_edge * 0.18);
+            vec3 noteTint = mix(u_noteColor, u_accentColor, v_shimmer * 0.34 + v_edge * 0.22);
 
-            float fogFactor = smoothstep(0.08, 0.96, v_depth);
-            col = mix(col, u_bgColor, fogFactor * 0.62);
+            col = mix(col, playTint, v_play);
+            col = mix(col, noteTint, v_note);
 
-            float baseAlpha = mix(0.28, 0.34, u_isDark);
-            float crestAlpha = v_crest * mix(0.26, 0.34, u_isDark);
-            float iconAlpha = v_iconBody * mix(0.32, 0.36, u_isDark) + v_iconRim * 0.22;
+            float ambientAlpha = mix(0.11, 0.13, u_isDark) + v_halo * 0.06;
+            float iconAlpha = iconUnion * mix(0.46, 0.56, u_isDark) + v_edge * 0.10;
 
-            float alpha = (baseAlpha + crestAlpha + iconAlpha) * shape * v_edgeFade * (1.0 - fogFactor * 0.58);
-
-            if (u_isDark < 0.5) {
-                alpha *= (1.0 - v_iconNote * 0.86);
-            } else {
-                alpha += v_iconNote * 0.26 * shape;
-            }
-
-            alpha = clamp(alpha, 0.0, 0.88);
+            float alpha = (ambientAlpha + iconAlpha) * shape * v_edgeFade;
+            alpha = clamp(alpha, 0.0, 0.78);
             if (alpha < 0.01) discard;
 
             gl_FragColor = vec4(col, alpha);
@@ -494,7 +283,7 @@
         return shader;
     }
 
-    function initWebGL(canvas) {
+    function initWebGL(canvas, iconRGBA) {
         const prefersReducedMotion = !!(window.matchMedia &&
             window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -524,14 +313,14 @@
         gl.useProgram(program);
 
         const isMobile = window.innerWidth < 768;
-        const cols = Math.round((isMobile ? 148 : 225) * CONFIG.density);
-        const rows = Math.round((isMobile ? 96 : 145) * CONFIG.density);
+        const cols = isMobile ? 145 : 230;
+        const rows = isMobile ? 120 : 155;
         const count = cols * rows;
 
         const gridData = new Float32Array(count * 2);
         const jitterData = new Float32Array(count * 2);
         let ptr = 0;
-        let seed = 1337;
+        let seed = 2026;
         function rand() {
             seed = (seed * 16807) % 2147483647;
             return (seed - 1) / 2147483646;
@@ -545,8 +334,8 @@
                 const gx = -1.0 + (c + 0.5) * stepX;
                 gridData[ptr] = gx;
                 gridData[ptr + 1] = gy;
-                jitterData[ptr] = (rand() - 0.5) * stepX * 0.92;
-                jitterData[ptr + 1] = (rand() - 0.5) * stepY * 0.92;
+                jitterData[ptr] = (rand() - 0.5) * stepX * 0.72;
+                jitterData[ptr + 1] = (rand() - 0.5) * stepY * 0.72;
                 ptr += 2;
             }
         }
@@ -573,14 +362,7 @@
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-
-        function uploadIconData(rgba) {
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, iconTex);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TEX_SIZE, TEX_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
-        }
-
-        uploadIconData(buildProceduralIconRGBA(TEX_SIZE));
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, TEX_SIZE, TEX_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, iconRGBA);
 
         const uniforms = {
             time: gl.getUniformLocation(program, 'u_time'),
@@ -589,14 +371,11 @@
             scroll: gl.getUniformLocation(program, 'u_scroll'),
             pointer: gl.getUniformLocation(program, 'u_pointer'),
             pointerActive: gl.getUniformLocation(program, 'u_pointerActive'),
-            ripples: gl.getUniformLocation(program, 'u_ripples[0]') || gl.getUniformLocation(program, 'u_ripples'),
             iconTex: gl.getUniformLocation(program, 'u_iconTex'),
-            bgColor: gl.getUniformLocation(program, 'u_bgColor'),
-            waterColor: gl.getUniformLocation(program, 'u_waterColor'),
-            crestColor: gl.getUniformLocation(program, 'u_crestColor'),
-            iconColor: gl.getUniformLocation(program, 'u_iconColor'),
+            ambientColor: gl.getUniformLocation(program, 'u_ambientColor'),
+            playColor: gl.getUniformLocation(program, 'u_playColor'),
             noteColor: gl.getUniformLocation(program, 'u_noteColor'),
-            rimColor: gl.getUniformLocation(program, 'u_rimColor'),
+            accentColor: gl.getUniformLocation(program, 'u_accentColor'),
             isDark: gl.getUniformLocation(program, 'u_isDark')
         };
 
@@ -604,12 +383,12 @@
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
-        let curDpr = Math.min(window.devicePixelRatio || 1, CONFIG.dpr);
+        let curDpr = Math.min(window.devicePixelRatio || 1, 1.5);
         let width = 1;
         let height = 1;
 
         function resize() {
-            curDpr = Math.min(window.devicePixelRatio || 1, CONFIG.dpr);
+            curDpr = Math.min(window.devicePixelRatio || 1, 1.5);
             width = Math.max(1, Math.floor(window.innerWidth * curDpr));
             height = Math.max(1, Math.floor(window.innerHeight * curDpr));
             if (canvas.width !== width || canvas.height !== height) {
@@ -622,12 +401,10 @@
 
         const initialPalette = THEMES[getCurrentThemeKey()];
         const currentPalette = {
-            bg: [...initialPalette.bg],
-            water: [...initialPalette.water],
-            crest: [...initialPalette.crest],
-            icon: [...initialPalette.icon],
+            ambient: [...initialPalette.ambient],
+            play: [...initialPalette.play],
             note: [...initialPalette.note],
-            rim: [...initialPalette.rim],
+            accent: [...initialPalette.accent],
             isDark: initialPalette.isDark
         };
         let targetPalette = initialPalette;
@@ -636,9 +413,6 @@
         let smoothPtrX = 0, smoothPtrY = 0;
         let targetPtrActive = 0, smoothPtrActive = 0;
         let smoothScroll = window.scrollY || 0;
-
-        const ripples = new Float32Array(6 * 4);
-        let rippleCursor = 0;
         let elapsedSec = 0;
 
         function lerpColor(cur, dst, t) {
@@ -651,15 +425,13 @@
             elapsedSec += dt;
 
             const themeEase = Math.min(1, dt * 6.5);
-            lerpColor(currentPalette.bg, targetPalette.bg, themeEase);
-            lerpColor(currentPalette.water, targetPalette.water, themeEase);
-            lerpColor(currentPalette.crest, targetPalette.crest, themeEase);
-            lerpColor(currentPalette.icon, targetPalette.icon, themeEase);
+            lerpColor(currentPalette.ambient, targetPalette.ambient, themeEase);
+            lerpColor(currentPalette.play, targetPalette.play, themeEase);
             lerpColor(currentPalette.note, targetPalette.note, themeEase);
-            lerpColor(currentPalette.rim, targetPalette.rim, themeEase);
+            lerpColor(currentPalette.accent, targetPalette.accent, themeEase);
             currentPalette.isDark = lerp(currentPalette.isDark, targetPalette.isDark, themeEase);
 
-            const ptrEase = Math.min(1, dt * 5.0 || 0.12);
+            const ptrEase = Math.min(1, dt * 4.0 || 0.10);
             smoothPtrX = lerp(smoothPtrX, targetPtrX, ptrEase);
             smoothPtrY = lerp(smoothPtrY, targetPtrY, ptrEase);
             smoothPtrActive = lerp(smoothPtrActive, targetPtrActive, ptrEase);
@@ -674,30 +446,15 @@
             gl.uniform1f(uniforms.scroll, smoothScroll);
             gl.uniform2f(uniforms.pointer, smoothPtrX, smoothPtrY);
             gl.uniform1f(uniforms.pointerActive, smoothPtrActive);
-            gl.uniform4fv(uniforms.ripples, ripples);
 
-            gl.uniform3fv(uniforms.bgColor, currentPalette.bg);
-            gl.uniform3fv(uniforms.waterColor, currentPalette.water);
-            gl.uniform3fv(uniforms.crestColor, currentPalette.crest);
-            gl.uniform3fv(uniforms.iconColor, currentPalette.icon);
+            gl.uniform3fv(uniforms.ambientColor, currentPalette.ambient);
+            gl.uniform3fv(uniforms.playColor, currentPalette.play);
             gl.uniform3fv(uniforms.noteColor, currentPalette.note);
-            gl.uniform3fv(uniforms.rimColor, currentPalette.rim);
+            gl.uniform3fv(uniforms.accentColor, currentPalette.accent);
             gl.uniform1f(uniforms.isDark, currentPalette.isDark);
 
             gl.drawArrays(gl.POINTS, 0, count);
         }
-
-        // Load actual app icon PNG and upgrade the topography texture seamlessly
-        const iconImg = new Image();
-        iconImg.decoding = 'async';
-        iconImg.onload = () => {
-            const extracted = extractIconRGBAFromImage(iconImg, TEX_SIZE);
-            if (extracted) {
-                uploadIconData(extracted);
-                if (prefersReducedMotion) renderFrame(0);
-            }
-        };
-        iconImg.src = ICON_SRC;
 
         function syncTargetTheme() {
             targetPalette = THEMES[getCurrentThemeKey()];
@@ -715,34 +472,17 @@
             attributeFilter: ['data-theme']
         });
 
-        if (CONFIG.interactive) {
-            window.addEventListener('pointermove', (e) => {
-                const vw = window.innerWidth || 1;
-                const vh = window.innerHeight || 1;
-                targetPtrX = (e.clientX / vw) * 2.0 - 1.0;
-                targetPtrY = (e.clientY / vh) * 2.0 - 1.0;
-                targetPtrActive = 1.0;
-            }, { passive: true });
+        window.addEventListener('pointermove', (e) => {
+            const vw = window.innerWidth || 1;
+            const vh = window.innerHeight || 1;
+            targetPtrX = (e.clientX / vw) * 2.0 - 1.0;
+            targetPtrY = (e.clientY / vh) * 2.0 - 1.0;
+            targetPtrActive = 1.0;
+        }, { passive: true });
 
-            document.addEventListener('pointerleave', () => {
-                targetPtrActive = 0.0;
-            }, { passive: true });
-        }
-
-        if (CONFIG.clickRipples) {
-            window.addEventListener('pointerdown', (e) => {
-                const vw = window.innerWidth || 1;
-                const vh = window.innerHeight || 1;
-                const nx = (e.clientX / vw) * 2.0 - 1.0;
-                const ny = (e.clientY / vh) * 2.0 - 1.0;
-                const base = rippleCursor * 4;
-                ripples[base] = nx;
-                ripples[base + 1] = ny;
-                ripples[base + 2] = elapsedSec;
-                ripples[base + 3] = 1.0;
-                rippleCursor = (rippleCursor + 1) % 6;
-            }, { passive: true });
-        }
+        document.addEventListener('pointerleave', () => {
+            targetPtrActive = 0.0;
+        }, { passive: true });
 
         window.addEventListener('resize', () => {
             resize();
@@ -780,21 +520,11 @@
     }
 
     // Lightweight 2D Canvas fallback if WebGL is unavailable
-    function initCanvas2DFallback(canvas) {
+    function initCanvas2DFallback(canvas, iconRGBA) {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        let iconRGBA = buildProceduralIconRGBA(TEX_SIZE);
-        const iconImg = new Image();
-        iconImg.decoding = 'async';
-        iconImg.onload = () => {
-            const extracted = extractIconRGBAFromImage(iconImg, TEX_SIZE);
-            if (extracted) iconRGBA = extracted;
-        };
-        iconImg.src = ICON_SRC;
-
         let w = 1, h = 1, dpr = 1;
-
         function resize() {
             dpr = Math.min(window.devicePixelRatio || 1, 1.5);
             w = window.innerWidth;
@@ -806,8 +536,8 @@
         resize();
         window.addEventListener('resize', resize, { passive: true });
 
-        const cols = 64;
-        const rows = 42;
+        const cols = 72;
+        const rows = 54;
         const prefersReducedMotion = !!(window.matchMedia &&
             window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -815,35 +545,34 @@
             ctx.clearRect(0, 0, w, h);
             const isDark = getCurrentThemeKey() === 'dark';
             const minDim = Math.min(w, h);
-            const iconBox = minDim * 0.56;
+            const iconBox = minDim * 0.76;
 
             for (let r = 0; r < rows; r++) {
                 const v = r / (rows - 1);
-                const pyBase = h * (0.14 + v * 0.80);
+                const pyBase = h * (0.04 + v * 0.92);
                 for (let c = 0; c < cols; c++) {
                     const u = c / (cols - 1);
                     const px = w * (0.04 + u * 0.92);
-                    const wave = Math.sin(v * 11 - t * 1.3 + Math.sin(u * 5) * 0.6) * 8;
+                    const drift = Math.sin(v * 7.5 - t * 0.65 + u * 2.2) * 2.5;
 
                     const ix = Math.floor(((px - w * 0.5) / iconBox + 0.5) * TEX_SIZE);
                     const iy = Math.floor(((pyBase - h * 0.5) / iconBox + 0.5) * TEX_SIZE);
-                    let body = 0, note = 0;
+                    let play = 0, note = 0;
                     if (ix >= 0 && ix < TEX_SIZE && iy >= 0 && iy < TEX_SIZE) {
                         const idx = (iy * TEX_SIZE + ix) * 4;
-                        body = iconRGBA[idx] / 255;
+                        play = iconRGBA[idx] / 255;
                         note = iconRGBA[idx + 1] / 255;
                     }
 
-                    const py = pyBase + wave - body * 14 + (isDark ? -note * 8 : note * 4);
-                    let alpha = (0.16 + body * 0.30) * (0.35 + v * 0.65);
-                    if (!isDark && note > 0.4) alpha *= 0.12;
-                    if (isDark && note > 0.4) alpha = 0.72;
+                    const union = Math.max(play, note);
+                    const py = pyBase + drift * (1 - union * 0.6);
+                    const alpha = 0.10 + union * (isDark ? 0.54 : 0.44);
 
                     ctx.fillStyle = isDark
-                        ? (note > 0.4 ? 'rgba(255, 237, 228,' + alpha.toFixed(2) + ')' : 'rgba(224, 159, 130,' + alpha.toFixed(2) + ')')
+                        ? (note > 0.4 ? 'rgba(243, 183, 155,' + alpha.toFixed(2) + ')' : 'rgba(224, 159, 130,' + alpha.toFixed(2) + ')')
                         : 'rgba(124, 63, 35,' + alpha.toFixed(2) + ')';
                     ctx.beginPath();
-                    ctx.arc(px, py, 1.3 + body * 0.9 + (isDark ? note * 0.8 : 0), 0, Math.PI * 2);
+                    ctx.arc(px, py, 1.0 + union * 1.1, 0, Math.PI * 2);
                     ctx.fill();
                 }
             }
@@ -867,8 +596,10 @@
     function boot() {
         const canvas = document.getElementById('contourTideCanvas');
         if (!canvas) return;
-        if (!initWebGL(canvas)) {
-            initCanvas2DFallback(canvas);
+        const iconRGBA = buildVectorIconRGBA(TEX_SIZE);
+        if (!iconRGBA) return;
+        if (!initWebGL(canvas, iconRGBA)) {
+            initCanvas2DFallback(canvas, iconRGBA);
         }
     }
 
