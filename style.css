@@ -1294,17 +1294,6 @@ footer {
     display: none;
 }
 
-.contour-tide-bg {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 0;
-    pointer-events: none;
-    display: block;
-    contain: strict;
-}
-
 @media (max-width: 640px) {
     .nav-actions .btn-primary {
         display: none;
