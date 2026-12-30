@@ -1,0 +1,12 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Originkit local notes
+.originkit/
+
+# Editor / OS
+.DS_Store
+*.local
