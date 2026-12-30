@@ -40,7 +40,8 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
   return (
     <>
       <div className="w-full py-2">
-        <div className="mx-auto flex h-[540px] w-full flex-col gap-2.5 md:h-[580px] md:flex-row md:gap-3.5">
+        {/* Always horizontal flex-row so 9:20 vertical phone screenshots display cleanly on mobile & desktop */}
+        <div className="mx-auto flex h-[450px] w-full flex-row gap-1.5 sm:h-[520px] md:h-[580px] md:gap-3">
           {items.map((item) => {
             const isActive = activeId === item.id
             return (
@@ -70,10 +71,10 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
                   }
                 }}
                 className={cn(
-                  'relative cursor-pointer overflow-hidden rounded-[24px] bg-[#191311] outline-none',
+                  'relative min-w-0 cursor-pointer overflow-hidden rounded-[22px] bg-[#191311] outline-none md:rounded-[26px]',
                   'transition-[flex,filter] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]',
-                  isActive ? 'flex-[4.5] md:flex-[4]' : 'flex-[1]',
-                  isActive ? 'brightness-100' : 'brightness-[0.6] hover:brightness-[0.78]',
+                  isActive ? 'flex-[5.5] md:flex-[3.5]' : 'flex-[0.65] md:flex-[1]',
+                  isActive ? 'brightness-100' : 'brightness-90 hover:brightness-100',
                 )}
               >
                 {/* Background Screenshot Layer */}
@@ -84,48 +85,50 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
                     loading="lazy"
                     decoding="async"
                     className={cn(
-                      'h-full w-full object-cover object-top transition-transform duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)]',
-                      isActive ? 'scale-100' : 'scale-110',
+                      'h-full w-full object-cover object-center transition-transform duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)]',
+                      isActive ? 'scale-100' : 'scale-105',
                     )}
                   />
-                  {/* Gradient Scrim for Text Readability */}
+                  {/* Scrim: dark tint on collapsed strips so white labels stay readable over light screenshots */}
                   <div
                     className={cn(
-                      'absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/10 transition-opacity duration-500',
-                      isActive ? 'opacity-100' : 'opacity-65',
+                      'absolute inset-0 transition-opacity duration-500',
+                      isActive
+                        ? 'bg-gradient-to-t from-black/85 via-black/15 to-transparent opacity-100'
+                        : 'bg-black/55 opacity-100',
                     )}
                   />
                 </div>
 
                 {/* Content Container */}
-                <div className="absolute inset-0 flex h-full flex-col justify-end p-4 md:p-7">
+                <div className="absolute inset-0 flex h-full flex-col justify-end p-3.5 md:p-6">
                   {/* Active Content */}
                   <div
                     className={cn(
-                      'flex flex-col gap-1.5 transition-all duration-500',
+                      'flex flex-col gap-1 transition-all duration-500 md:gap-1.5',
                       isActive
                         ? 'translate-y-0 opacity-100 delay-150'
-                        : 'pointer-events-none translate-y-10 opacity-0',
+                        : 'pointer-events-none translate-y-8 opacity-0',
                     )}
                   >
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-white/20 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-md md:px-3 md:text-xs">
+                    <div className="flex items-center">
+                      <span className="rounded-full bg-black/45 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-white backdrop-blur-md md:px-3 md:py-1 md:text-xs">
                         {item.category}
                       </span>
                     </div>
 
                     <h3
-                      className="text-xl font-bold leading-tight tracking-tight text-white md:text-3xl"
+                      className="text-lg font-bold leading-tight tracking-tight text-white md:text-3xl"
                       style={{ color: '#ffffff' }}
                     >
                       {item.title}
                     </h3>
 
-                    <div className="mt-1 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-white/85 md:mt-2 md:text-xs">
+                    <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-white/90 md:mt-1.5 md:text-xs">
                       <span>Full Preview</span>
                       <svg
-                        width="14"
-                        height="14"
+                        width="13"
+                        height="13"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
@@ -140,22 +143,15 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
                     </div>
                   </div>
 
-                  {/* Inactive Content: Vertical Title (Desktop) / Compact Row Label (Mobile) */}
+                  {/* Inactive Content: Clean Vertical Title on both Mobile & Desktop */}
                   <div
                     className={cn(
-                      'pointer-events-none absolute inset-x-4 bottom-3 flex items-center justify-between transition-all duration-400 md:inset-x-auto md:bottom-7 md:left-1/2 md:-translate-x-1/2',
+                      'pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 transition-all duration-300 md:bottom-7',
                       isActive ? 'scale-75 opacity-0' : 'opacity-100 delay-200',
                     )}
                   >
-                    {/* Desktop: Vertical Title */}
-                    <span className="hidden whitespace-nowrap text-base font-bold uppercase tracking-widest text-white/95 [writing-mode:vertical-rl] md:block">
+                    <span className="block whitespace-nowrap text-[11px] font-bold uppercase tracking-widest text-white [writing-mode:vertical-rl] md:text-base">
                       {item.title}
-                    </span>
-
-                    {/* Mobile: Number + Title on the collapsed strip */}
-                    <span className="flex items-center gap-2.5 text-xs font-bold uppercase tracking-wider text-white md:hidden">
-                      <span className="opacity-70">{item.id}</span>
-                      <span className="truncate">{item.title}</span>
                     </span>
                   </div>
                 </div>
