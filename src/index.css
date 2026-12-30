@@ -1,6 +1,118 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --pm-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --pm-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --pm-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* ==================== PIXELMUSIC ENERGY SHADER LOADER ==================== */
+.pm-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--dp-color-ground);
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 420ms var(--pm-ease-out),
+    transform 420ms var(--pm-ease-out);
+  will-change: opacity, transform;
+}
+
+.pm-loader.is-exiting {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+
+.pm-loader-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.pm-energy-canvas {
+  width: 210px;
+  height: 210px;
+  display: block;
+}
+
+.pm-energy-fallback {
+  width: 112px;
+  height: 112px;
+  margin: 44px 0;
+  border-radius: 30px;
+  background: linear-gradient(135deg, #ffbe80 0%, #ff853d 55%, #c9582e 100%);
+  box-shadow: 0 0 48px rgba(240, 126, 62, 0.55);
+  animation: pmEnergyPulse 2.4s var(--pm-ease-in-out) infinite;
+}
+
+@keyframes pmEnergyPulse {
+  0%, 100% { transform: rotate(38deg) scale(0.96); }
+  50% { transform: rotate(52deg) scale(1.04); }
+}
+
+.pm-loader-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: -8px;
+}
+
+.pm-loader-icon {
+  border-radius: 9px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.pm-loader-name {
+  font-family: var(--dp-typography-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--dp-color-ink);
+}
+
+.pm-loader-sub {
+  font-size: 0.82rem;
+  color: var(--dp-color-ink-muted);
+  letter-spacing: 0.01em;
+  margin: 0;
+}
+
+/* Signature PixelMusic 4-bar equalizer pulse */
+.pm-eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 14px;
+  padding-bottom: 1px;
+}
+
+.pm-eq-bars span {
+  width: 2.5px;
+  border-radius: 99px;
+  background-color: var(--dp-color-art-accent);
+  transform-origin: bottom center;
+  animation: pmEqWave 1.05s var(--pm-ease-in-out) infinite;
+}
+
+.pm-eq-bars span:nth-child(1) { height: 6px; animation-delay: 0ms; }
+.pm-eq-bars span:nth-child(2) { height: 13px; animation-delay: 140ms; }
+.pm-eq-bars span:nth-child(3) { height: 9px; animation-delay: 280ms; }
+.pm-eq-bars span:nth-child(4) { height: 11px; animation-delay: 420ms; }
+
+@keyframes pmEqWave {
+  0%, 100% { transform: scaleY(0.38); opacity: 0.72; }
+  50% { transform: scaleY(1); opacity: 1; }
+}
+
+/* ==================== BACKGROUND & STACKING ==================== */
 /* Fixed full-viewport WebGL background sized to 100lvh so mobile URL bar
    collapse/expand never exposes a bottom gap or triggers FBO reallocation */
 .ribbon-bg-layer {
@@ -57,13 +169,84 @@ body::before {
   will-change: auto;
 }
 
-/* Smoother GPU-composited scroll reveals */
+/* ==================== PIXELMUSIC SURFACE & IDENTITY POLISH ==================== */
+.navbar {
+  background-color: rgba(244, 235, 226, 0.84) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(124, 63, 35, 0.1) !important;
+  transition:
+    background-color 240ms var(--pm-ease-out),
+    box-shadow 260ms var(--pm-ease-out),
+    border-color 240ms var(--pm-ease-out);
+}
+
+html[data-theme="dark"] .navbar {
+  background-color: rgba(36, 28, 25, 0.82) !important;
+  border: 1px solid rgba(243, 183, 155, 0.12) !important;
+}
+
+html[data-theme="dark"] .navbar.navbar-scrolled {
+  background-color: rgba(36, 28, 25, 0.92) !important;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.56);
+}
+
+/* Expressive PixelMusic hero identity pill */
+.pm-identity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px 6px 12px;
+  margin-bottom: 18px;
+  border-radius: 9999px;
+  background-color: rgba(244, 235, 226, 0.78);
+  border: 1px solid rgba(180, 106, 73, 0.22);
+  color: var(--dp-color-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html[data-theme="dark"] .pm-identity-pill {
+  background-color: rgba(51, 40, 35, 0.78);
+  border-color: rgba(243, 183, 155, 0.22);
+  color: var(--dp-color-highlight);
+}
+
+/* Subtle Material 3 Expressive surface depth on cards */
+html[data-theme="dark"] .feature-card,
+html[data-theme="dark"] .download-card,
+html[data-theme="dark"] .support-card,
+html[data-theme="dark"] .trust-item,
+html[data-theme="dark"] .contact-compact-card,
+html[data-theme="dark"] .legal-card,
+html[data-theme="dark"] .m3-carousel-section {
+  border: 1px solid rgba(243, 183, 155, 0.1) !important;
+  box-shadow:
+    0 10px 30px -14px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 230, 214, 0.05);
+}
+
+/* Expressive wave divider inspired by PixelMusic Android sheets */
+.pm-wave-divider {
+  width: 100%;
+  max-width: 420px;
+  height: 18px;
+  margin: 0 auto 12px;
+  display: block;
+  color: var(--dp-color-art-accent);
+  opacity: 0.34;
+}
+
+/* ==================== SMOOTH GPU-COMPOSITED REVEALS ==================== */
 html.reveal-ready .reveal-item {
   opacity: 0;
   transform: translate3d(0, 14px, 0);
   transition:
-    opacity 0.42s var(--reveal-delay, 0ms) cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.46s var(--reveal-delay, 0ms) cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 400ms var(--reveal-delay, 0ms) var(--pm-ease-out),
+    transform 440ms var(--reveal-delay, 0ms) var(--pm-ease-out);
 }
 
 html.reveal-ready .reveal-item.is-visible {
@@ -71,30 +254,347 @@ html.reveal-ready .reveal-item.is-visible {
   transform: translate3d(0, 0, 0);
 }
 
-/* Smooth FAQ accordion without margin-jump jank */
-.faq details {
-  margin: 8px 0 !important;
+/* ==================== SILKY-SMOOTH FAQ ACCORDION (GRID ROWS) ==================== */
+.faq-item {
+  border-bottom: var(--dp-border-hairline) solid var(--dp-color-art-accent);
+  margin: 8px 0;
+  border-radius: var(--radius-tray);
+  background-color: transparent;
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
   transition:
-    background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+    background-color 320ms var(--pm-ease-out),
+    border-color 320ms var(--pm-ease-out),
+    box-shadow 320ms var(--pm-ease-out);
+  overflow: hidden;
 }
 
-.faq details[open] {
-  margin: 8px 0 !important;
+html[data-theme="dark"] .faq-item {
+  border-color: rgba(243, 183, 155, 0.22);
 }
 
-.faq-content {
-  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+.faq-item.is-open {
+  background-color: var(--dp-color-surface);
+  border-bottom-color: transparent;
+  box-shadow: 0 6px 22px rgba(41, 37, 29, 0.08);
 }
 
-/* Smooth navbar & mobile drawer transitions */
+html[data-theme="dark"] .faq-item.is-open {
+  background-color: var(--dp-color-surface);
+  border: 1px solid rgba(243, 183, 155, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.44);
+}
+
+.faq-trigger {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--dp-typography-display);
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 18px 20px;
+  color: var(--dp-color-ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  transition: color 200ms ease;
+}
+
+.faq-item .faq-icon {
+  flex-shrink: 0;
+  transition:
+    transform 340ms var(--pm-ease-out),
+    background-color 280ms var(--pm-ease-out),
+    color 280ms var(--pm-ease-out);
+}
+
+.faq-item.is-open .faq-icon {
+  transform: rotate(45deg);
+  background-color: var(--dp-color-primary);
+  color: var(--dp-color-surface);
+}
+
+html[data-theme="dark"] .faq-item.is-open .faq-icon {
+  background-color: var(--dp-color-highlight);
+  color: #2b1207;
+}
+
+/* Interruptible CSS grid-row expansion — zero layout snap */
+.faq-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 360ms var(--pm-ease-out);
+}
+
+.faq-item.is-open .faq-panel {
+  grid-template-rows: 1fr;
+}
+
+.faq-panel-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.faq-panel-inner .faq-content {
+  opacity: 0;
+  transform: translate3d(0, -6px, 0);
+  transition:
+    opacity 260ms var(--pm-ease-out),
+    transform 320ms var(--pm-ease-out);
+}
+
+.faq-item.is-open .faq-panel-inner .faq-content {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 320ms 60ms var(--pm-ease-out),
+    transform 360ms 40ms var(--pm-ease-out);
+}
+
+/* ==================== SMOOTH DRAWER & TAB TRANSITIONS ==================== */
 .mobile-nav {
-  transform: translate3d(0, -8px, 0) scale(0.98);
+  transform-origin: top right;
+  visibility: hidden;
+  opacity: 0;
+  transform: translate3d(0, -10px, 0) scale(0.96);
+  background-color: rgba(244, 235, 226, 0.94) !important;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
   transition:
-    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 240ms var(--pm-ease-drawer),
+    transform 280ms var(--pm-ease-drawer),
+    visibility 0ms linear 280ms;
+}
+
+html[data-theme="dark"] .mobile-nav {
+  background-color: rgba(36, 28, 25, 0.92) !important;
+  border-color: rgba(243, 183, 155, 0.14) !important;
 }
 
 .mobile-nav.open {
+  visibility: visible;
+  opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 240ms var(--pm-ease-drawer),
+    transform 300ms var(--pm-ease-drawer),
+    visibility 0ms linear 0ms;
+}
+
+.tab-pane.active .legal-card {
+  animation: pmPaneEnter 280ms var(--pm-ease-out) both;
+}
+
+@keyframes pmPaneEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Tactile press feedback */
+.btn:active,
+.tab-btn:active,
+.edition-tab:active,
+.m3-filter-chip:active,
+.contact-chip:active {
+  transform: scale(0.97);
+  transition: transform 120ms var(--pm-ease-out);
+}
+
+/* Pointer-gated hover lifts so touch devices never get sticky hovers */
+@media (hover: hover) and (pointer: fine) {
+  .feature-card,
+  .support-card,
+  .trust-item {
+    transition:
+      transform 240ms var(--pm-ease-out),
+      box-shadow 240ms var(--pm-ease-out),
+      border-color 220ms ease;
+  }
+
+  .feature-card:hover,
+  .support-card:hover,
+  .trust-item:hover {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+/* ==================== REDUCED MOTION ==================== */
+@media (prefers-reduced-motion: reduce) {
+  .pm-loader {
+    transition: opacity 200ms ease;
+    transform: none !important;
+  }
+  .pm-eq-bars span,
+  .pm-energy-fallback,
+  .tab-pane.active .legal-card {
+    animation: none !important;
+  }
+  .faq-panel,
+  .faq-panel-inner .faq-content,
+  .mobile-nav,
+  html.reveal-ready .reveal-item {
+    transition-duration: 160ms !important;
+    transform: none !important;
+  }
+}
+
+/* ==================== PIXELMUSIC TOP AUDIO SCRUB BAR ==================== */
+.pm-scrub-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 1002;
+  pointer-events: none;
+  background: transparent;
+}
+
+.pm-scrub-fill {
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--dp-color-primary) 0%, var(--dp-color-art-accent) 60%, var(--dp-color-highlight) 100%);
+  border-radius: 0 99px 99px 0;
+}
+
+/* ==================== SMOOTH VERIFY DISCLOSURE & EDITION SWAP ==================== */
+.pm-verify {
+  margin-top: 22px;
+  border-radius: 20px;
+  border: 1px solid rgba(180, 106, 73, 0.22);
+  background-color: rgba(250, 245, 239, 0.55);
+  overflow: hidden;
+  transition:
+    background-color 280ms var(--pm-ease-out),
+    border-color 280ms var(--pm-ease-out);
+}
+
+html[data-theme="dark"] .pm-verify {
+  background-color: rgba(25, 19, 17, 0.5);
+  border-color: rgba(243, 183, 155, 0.16);
+}
+
+.pm-verify-trigger {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  font-family: var(--dp-typography-reading);
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--dp-color-ink);
+  text-align: left;
+}
+
+.pm-verify-chevron {
+  flex-shrink: 0;
+  color: var(--dp-color-art-accent);
+  transition: transform 320ms var(--pm-ease-out);
+}
+
+.pm-verify.is-open .pm-verify-chevron {
+  transform: rotate(180deg);
+}
+
+.pm-verify-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 340ms var(--pm-ease-out);
+}
+
+.pm-verify.is-open .pm-verify-panel {
+  grid-template-rows: 1fr;
+}
+
+.pm-verify-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.pm-verify-body {
+  padding: 0 18px 16px;
+  opacity: 0;
+  transform: translate3d(0, -6px, 0);
+  transition:
+    opacity 240ms var(--pm-ease-out),
+    transform 300ms var(--pm-ease-out);
+}
+
+.pm-verify.is-open .pm-verify-body {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 300ms 50ms var(--pm-ease-out),
+    transform 340ms 30ms var(--pm-ease-out);
+}
+
+/* Smooth edition channel swap & staggered asset rows */
+.download-card.channel-swap {
+  animation: pmPaneEnter 320ms var(--pm-ease-out) both !important;
+}
+
+.edition-tab {
+  transition:
+    background-color 240ms var(--pm-ease-out),
+    border-color 240ms var(--pm-ease-out),
+    box-shadow 260ms var(--pm-ease-out),
+    transform 160ms var(--pm-ease-out) !important;
+}
+
+html[data-theme="dark"] .edition-tab.active {
+  box-shadow: 0 10px 26px -10px rgba(243, 183, 155, 0.35);
+}
+
+/* Smooth carousel active card & filter chips */
+.m3-carousel-item img {
+  transition:
+    transform 340ms var(--pm-ease-out),
+    border-color 280ms var(--pm-ease-out),
+    box-shadow 340ms var(--pm-ease-out);
+}
+
+.m3-dot {
+  transition:
+    width 320ms var(--pm-ease-out),
+    background-color 260ms var(--pm-ease-out) !important;
+}
+
+/* Light mode card subtle border polish so cards stay crisp over RibbonGlow */
+html:not([data-theme="dark"]) .feature-card,
+html:not([data-theme="dark"]) .download-card,
+html:not([data-theme="dark"]) .support-card,
+html:not([data-theme="dark"]) .trust-item,
+html:not([data-theme="dark"]) .contact-compact-card,
+html:not([data-theme="dark"]) .legal-card,
+html:not([data-theme="dark"]) .m3-carousel-section {
+  border: 1px solid rgba(124, 63, 35, 0.1) !important;
+  box-shadow: 0 8px 24px -14px rgba(41, 37, 29, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-verify-panel,
+  .pm-verify-body,
+  .pm-verify-chevron {
+    transition-duration: 160ms !important;
+    transform: none !important;
+  }
+  .download-card.channel-swap {
+    animation: none !important;
+  }
 }

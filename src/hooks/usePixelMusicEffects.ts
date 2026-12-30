@@ -65,7 +65,7 @@ export function usePixelMusicEffects() {
         '.edition-switcher',
         '.download-card',
         '.trust-item',
-        '.faq details',
+        '.faq-item',
         '.support-card',
         '.contact-compact-card',
         '.legal-tab-nav',
@@ -130,6 +130,7 @@ export function usePixelMusicEffects() {
       const menuMorphPath = document.getElementById('menuToggleMorphPath')
       const menuToggleSvg = document.querySelector<HTMLElement>('.menu-toggle-shape')
       const menuToggleBtn = document.getElementById('menuToggle')
+      const scrubFill = document.getElementById('pmScrubFill')
 
       let metrics = {
         vh: window.innerHeight || 800,
@@ -191,6 +192,11 @@ export function usePixelMusicEffects() {
       const updateShapes = () => {
         const currentY = window.pageYOffset || window.scrollY || 0
         smoothScrollY += (currentY - smoothScrollY) * 0.16
+
+        if (scrubFill) {
+          const pct = Math.min(1, Math.max(0, smoothScrollY / metrics.maxScroll))
+          scrubFill.style.transform = 'scaleX(' + pct.toFixed(4) + ')'
+        }
 
         const viewTop = smoothScrollY - 180
         const viewBottom = smoothScrollY + metrics.vh + 180
@@ -353,81 +359,6 @@ export function usePixelMusicEffects() {
         window.removeEventListener('resize', onResize)
       })
     }
-
-    // 3. Smooth Animated FAQ Details Accordion
-    const detailsList = document.querySelectorAll<HTMLDetailsElement>('.faq details')
-    detailsList.forEach((details) => {
-      const summary = details.querySelector('summary')
-      const content = details.querySelector<HTMLElement>('.faq-content')
-      if (!summary || !content) return
-
-      let animation: Animation | null = null
-      let isClosing = false
-      let isExpanding = false
-
-      const onSummaryClick = (e: Event) => {
-        e.preventDefault()
-        details.style.overflow = 'hidden'
-
-        if (isClosing || !details.open) {
-          const startHeight = `${details.offsetHeight}px`
-          details.style.height = startHeight
-          details.open = true
-          content.style.opacity = '0'
-
-          window.requestAnimationFrame(() => {
-            isExpanding = true
-            const endHeight = `${summary.offsetHeight + content.offsetHeight}px`
-            content.style.opacity = '1'
-
-            if (animation) animation.cancel()
-
-            animation = details.animate({ height: [startHeight, endHeight] }, {
-              duration: 280,
-              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            })
-
-            animation.onfinish = () => {
-              isExpanding = false
-              details.style.height = ''
-              details.style.overflow = ''
-            }
-            animation.oncancel = () => {
-              isExpanding = false
-            }
-          })
-        } else if (isExpanding || details.open) {
-          isClosing = true
-          const startHeight = `${details.offsetHeight}px`
-          const endHeight = `${summary.offsetHeight}px`
-          content.style.opacity = '0'
-
-          if (animation) animation.cancel()
-
-          animation = details.animate({ height: [startHeight, endHeight] }, {
-            duration: 220,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-          })
-
-          animation.onfinish = () => {
-            details.open = false
-            isClosing = false
-            details.style.height = ''
-            details.style.overflow = ''
-            content.style.opacity = ''
-          }
-          animation.oncancel = () => {
-            isClosing = false
-          }
-        }
-      }
-
-      summary.addEventListener('click', onSummaryClick)
-      cleanups.push(() => {
-        animation?.cancel()
-        summary.removeEventListener('click', onSummaryClick)
-      })
-    })
 
     return () => {
       cleanups.forEach((fn) => fn())

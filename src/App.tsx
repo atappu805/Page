@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import RibbonGlow from './components/originkit/ui/ribbon-glow'
+import { EnergyShaderLoader } from './components/EnergyShaderLoader'
 import { usePixelMusicEffects } from './hooks/usePixelMusicEffects'
 
 type EditionKey = 'release' | 'offline' | 'test'
@@ -454,6 +455,12 @@ function HeroSection({ onSelectEdition }: { onSelectEdition: (ed: EditionKey) =>
   return (
     <div className="hero-grid">
       <section className="hero" aria-labelledby="hero-title">
+        <div className="pm-identity-pill">
+          <span className="pm-eq-bars" aria-hidden="true">
+            <span /><span /><span /><span />
+          </span>
+          <span>Built for PixelMusic · Material 3 Expressive</span>
+        </div>
         <h1 id="hero-title">
           Pure Sound. Clean Aesthetics.<br />Your Music, Everywhere.
         </h1>
@@ -953,6 +960,7 @@ function DownloadSection({
   editions: Partial<Record<EditionKey, NormalizedRelease | null>>
   swapKey: number
 }) {
+  const [verifyOpen, setVerifyOpen] = useState(false)
   const cfg = EDITION_CONFIG[activeEdition]
   const release = editions[activeEdition]
   const isLoading = release === undefined
@@ -1159,14 +1167,31 @@ function DownloadSection({
           </a>
         </div>
 
-        <details className="verify">
-          <summary>How to verify your download</summary>
-          <p>Compare the SHA-256 shown above (when GitHub provides one for the file) with your downloaded copy:</p>
-          <pre>sha256sum PixelMusic-*.apk</pre>
-          <p>To check the signing certificate on a computer with Android build-tools installed:</p>
-          <pre>apksigner verify --print-certs PixelMusic-*.apk</pre>
-          <p>Only install APKs from this repository&apos;s Releases page.</p>
-        </details>
+        <div className={`verify pm-verify${verifyOpen ? ' is-open' : ''}`}>
+          <button
+            type="button"
+            className="pm-verify-trigger"
+            aria-expanded={verifyOpen}
+            aria-controls="verify-panel"
+            onClick={() => setVerifyOpen((v) => !v)}
+          >
+            <span>How to verify your download</span>
+            <svg className="pm-verify-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
+          <div id="verify-panel" className="pm-verify-panel" role="region">
+            <div className="pm-verify-inner">
+              <div className="pm-verify-body">
+                <p>Compare the SHA-256 shown above (when GitHub provides one for the file) with your downloaded copy:</p>
+                <pre>sha256sum PixelMusic-*.apk</pre>
+                <p>To check the signing certificate on a computer with Android build-tools installed:</p>
+                <pre>apksigner verify --print-certs PixelMusic-*.apk</pre>
+                <p>Only install APKs from this repository&apos;s Releases page.</p>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   )
@@ -1237,7 +1262,75 @@ function TrustSection({ stableRelease }: { stableRelease: NormalizedRelease | nu
   )
 }
 
+const FAQ_ITEMS: Array<{ q: string; a: React.ReactNode }> = [
+  {
+    q: 'What is the difference between Release, Local (Offline), and Test (Beta)?',
+    a: (
+      <>
+        <p><strong>Release (Stable)</strong> (<code>com.saurav.pixelmusic</code>) is the full app with YouTube Music streaming, PixelJam rooms, Shazam recognition, Last.fm scrobbling, and your local library.</p>
+        <p><strong>Local (Offline)</strong> (<code>com.saurav.pm.local</code>) is our new lightweight, offline-only music player for device songs — with the same Material 3 Expressive UI, inbuilt EQ, tag editor, and lyrics providers, without streaming dependencies.</p>
+        <p><strong>Test (Beta)</strong> (<code>*.test</code>) delivers early-access builds directly from development. All three editions have separate package IDs and can be installed side-by-side.</p>
+      </>
+    ),
+  },
+  {
+    q: 'How do I install the APK?',
+    a: (
+      <ol>
+        <li>Download the APK from the Download section above.</li>
+        <li>Open it on your phone and allow installs from your browser or file manager when Android asks.</li>
+        <li>Tap Install, then turn that permission back off if you like.</li>
+      </ol>
+    ),
+  },
+  {
+    q: 'How does PixelJam work?',
+    a: (
+      <p>PixelJam lets you host or join synchronized listening rooms directly inside the PixelMusic Android app using a 6-character room code or invite link. Choose Host Only or Collaborative mode, share your up-next queue, suggest songs, and chat in real time — no account or browser player required.</p>
+    ),
+  },
+  {
+    q: 'Does PixelMusic have an inbuilt equalizer?',
+    a: (
+      <p>Yes! PixelMusic includes an inbuilt multi-band Equalizer with bass boost, audio virtualizer, and customizable sound presets so you can fine-tune sound quality across your headphones, car audio, or speakers.</p>
+    ),
+  },
+  {
+    q: 'How do I update PixelMusic?',
+    a: (
+      <p>Download the APK for your device architecture (most phones use <code>arm64-v8a</code>) from this page or use the in-app updater. You can install newer versions or downgrade to a previous release directly over your existing app without uninstalling — your library and settings stay intact.</p>
+    ),
+  },
+  {
+    q: 'Which permissions does it ask for, and why?',
+    a: (
+      <p>Media/audio access to find and play local music, notifications for playback controls, and internet access for YouTube Music and online features. The exact list is in the app&apos;s manifest in the source repository.</p>
+    ),
+  },
+  {
+    q: "YouTube Music won't sign in or play. What can I try?",
+    a: (
+      <p>
+        Update Android System WebView and Chrome from Google Play, then clear the web data from PixelMusic&apos;s settings and sign in again. If it still fails, report it directly to our official Telegram bot{' '}
+        <a href="https://t.me/thePixelMusicBot" target="_blank" rel="noopener noreferrer">@thePixelMusicBot</a> with your Android version and what you saw.
+      </p>
+    ),
+  },
+  {
+    q: 'My local songs or lyrics are missing.',
+    a: (
+      <p>Check that media permission is granted, that the folder isn&apos;t blacklisted in the library settings, and rescan the library. Lyrics files need to be .lrc files next to the song.</p>
+    ),
+  },
+]
+
 function FaqSection() {
+  const [openIndices, setOpenIndices] = useState<Record<number, boolean>>({})
+
+  const toggleItem = useCallback((idx: number) => {
+    setOpenIndices((prev) => ({ ...prev, [idx]: !prev[idx] }))
+  }, [])
+
   return (
     <section id="faq" className="faq-section" aria-labelledby="faq-title">
       <div className="section-header">
@@ -1248,87 +1341,29 @@ function FaqSection() {
         <p>Installation, updates, permissions and common fixes.</p>
       </div>
       <div className="faq">
-        <details>
-          <summary>
-            <span>What is the difference between Release, Local (Offline), and Test (Beta)?</span>
-            <FaqPlusIcon />
-          </summary>
-          <div className="faq-content">
-            <p><strong>Release (Stable)</strong> (<code>com.saurav.pixelmusic</code>) is the full app with YouTube Music streaming, PixelJam rooms, Shazam recognition, Last.fm scrobbling, and your local library.</p>
-            <p><strong>Local (Offline)</strong> (<code>com.saurav.pm.local</code>) is our new lightweight, offline-only music player for device songs — with the same Material 3 Expressive UI, inbuilt EQ, tag editor, and lyrics providers, without streaming dependencies.</p>
-            <p><strong>Test (Beta)</strong> (<code>*.test</code>) delivers early-access builds directly from development. All three editions have separate package IDs and can be installed side-by-side.</p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            <span>How do I install the APK?</span>
-            <FaqPlusIcon />
-          </summary>
-          <div className="faq-content">
-            <ol>
-              <li>Download the APK from the Download section above.</li>
-              <li>Open it on your phone and allow installs from your browser or file manager when Android asks.</li>
-              <li>Tap Install, then turn that permission back off if you like.</li>
-            </ol>
-          </div>
-        </details>
-        <details>
-          <summary>
-            <span>How does PixelJam work?</span>
-            <FaqPlusIcon />
-          </summary>
-          <div className="faq-content">
-            <p>PixelJam lets you host or join synchronized listening rooms directly inside the PixelMusic Android app using a 6-character room code or invite link. Choose Host Only or Collaborative mode, share your up-next queue, suggest songs, and chat in real time — no account or browser player required.</p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            <span>Does PixelMusic have an inbuilt equalizer?</span>
-            <FaqPlusIcon />
-          </summary>
-          <div className="faq-content">
-            <p>Yes! PixelMusic includes an inbuilt multi-band Equalizer with bass boost, audio virtualizer, and customizable sound presets so you can fine-tune sound quality across your headphones, car audio, or speakers.</p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            <span>How do I update PixelMusic?</span>
-            <FaqPlusIcon />
-          </summary>
-          <div className="faq-content">
-            <p>Download the APK for your device architecture (most phones use <code>arm64-v8a</code>) from this page or use the in-app updater. You can install newer versions or downgrade to a previous release directly over your existing app without uninstalling — your library and settings stay intact.</p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            <span>Which permissions does it ask for, and why?</span>
-            <FaqPlusIcon />
-          </summary>
-          <div className="faq-content">
-            <p>Media/audio access to find and play local music, notifications for playback controls, and internet access for YouTube Music and online features. The exact list is in the app&apos;s manifest in the source repository.</p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            <span>YouTube Music won&apos;t sign in or play. What can I try?</span>
-            <FaqPlusIcon />
-          </summary>
-          <div className="faq-content">
-            <p>
-              Update Android System WebView and Chrome from Google Play, then clear the web data from PixelMusic&apos;s settings and sign in again. If it still fails, report it directly to our official Telegram bot{' '}
-              <a href="https://t.me/thePixelMusicBot" target="_blank" rel="noopener noreferrer">@thePixelMusicBot</a> with your Android version and what you saw.
-            </p>
-          </div>
-        </details>
-        <details>
-          <summary>
-            <span>My local songs or lyrics are missing.</span>
-            <FaqPlusIcon />
-          </summary>
-          <div className="faq-content">
-            <p>Check that media permission is granted, that the folder isn&apos;t blacklisted in the library settings, and rescan the library. Lyrics files need to be .lrc files next to the song.</p>
-          </div>
-        </details>
+        {FAQ_ITEMS.map((item, idx) => {
+          const isOpen = !!openIndices[idx]
+          const panelId = `faq-panel-${idx}`
+          return (
+            <div key={item.q} className={`faq-item${isOpen ? ' is-open' : ''}`}>
+              <button
+                type="button"
+                className="faq-trigger"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => toggleItem(idx)}
+              >
+                <span>{item.q}</span>
+                <FaqPlusIcon />
+              </button>
+              <div id={panelId} className="faq-panel" role="region">
+                <div className="faq-panel-inner">
+                  <div className="faq-content">{item.a}</div>
+                </div>
+              </div>
+            </div>
+          )
+        })}
       </div>
     </section>
   )
@@ -1721,6 +1756,10 @@ export default function App() {
 
   return (
     <>
+      <EnergyShaderLoader isDark={isDark} />
+      <div className="pm-scrub-bar" aria-hidden="true">
+        <div className="pm-scrub-fill" id="pmScrubFill" />
+      </div>
       <RibbonGlowBackground isDark={isDark} />
       <a className="skip-link" href="#main">Skip to content</a>
 
@@ -1745,6 +1784,9 @@ export default function App() {
       </main>
 
       <ClosingOrganic />
+      <svg className="pm-wave-divider" viewBox="0 0 420 18" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M2 9C32 1 62 1 92 9C122 17 152 17 182 9C212 1 242 1 272 9C302 17 332 17 362 9C382 3.5 402 3.5 418 9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
       <Footer onOpenPolicy={setActivePolicy} />
     </>
   )
