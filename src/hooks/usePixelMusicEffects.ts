@@ -157,13 +157,13 @@ export function usePixelMusicEffects() {
         let endScroll = Math.max(200, maxScroll - 10)
         let targetTravelY = 300
 
-        if (contactSection && closingContainer) {
-          const contactTop = contactSection.offsetTop
-          const contactCenterDoc = contactTop + (contactSection.offsetHeight || 380) * 0.42
-          const closingCenterDoc = closingContainer.offsetTop + (closingContainer.offsetHeight || 90) * 0.5
-          targetTravelY = Math.max(300, closingCenterDoc - contactCenterDoc)
-          startScroll = Math.max(0, contactTop - vh * 0.6)
-          endScroll = Math.max(startScroll + 200, maxScroll - 10)
+        if (closingContainer) {
+          // Anchor the closing cookie purely to a steady approach zone right above the footer
+          // so resizing the Policies card above it never warps or jumps the cookie.
+          const travelWindow = Math.min(vh * 0.65, 480)
+          endScroll = Math.max(200, maxScroll - 10)
+          startScroll = Math.max(0, endScroll - travelWindow)
+          targetTravelY = Math.min(vh * 0.32, 220)
         }
 
         pageShapes.forEach(measureNode)
@@ -271,12 +271,11 @@ export function usePixelMusicEffects() {
           closingDelta = Math.abs(targetT - smoothClosingT)
           const t = smoothClosingT
 
-          const maxScale = metrics.vw < 700 ? 13.5 : 16.5
+          const maxScale = metrics.vw < 700 ? 3.2 : 4.2
           const cookieScale = 1 + (1 - t) * (maxScale - 1)
           const cookieY = -(1 - t) * smoothTravelDistY
-          const cookieRot = (1 - t) * 180
-          const cookieOpacity =
-            t < 0.72 ? 0.16 + (t / 0.72) * 0.22 : 0.38 + ((t - 0.72) / 0.28) * 0.62
+          const cookieRot = (1 - t) * 120
+          const cookieOpacity = Math.max(0, Math.min(1, t * 1.15))
 
           closingCookie.style.transform =
             'translate3d(0, ' +
@@ -342,6 +341,16 @@ export function usePixelMusicEffects() {
       window.addEventListener('scroll', requestShapeUpdate, { passive: true })
       window.addEventListener('resize', onResize, { passive: true })
 
+      const legalSection = document.getElementById('legal')
+      let legalObserver: ResizeObserver | undefined
+      if (legalSection && typeof ResizeObserver !== 'undefined') {
+        legalObserver = new ResizeObserver(() => {
+          measureLayout()
+          requestShapeUpdate()
+        })
+        legalObserver.observe(legalSection)
+      }
+
       // Re-measure once after images/fonts settle instead of a continuous body ResizeObserver
       const settleTimer = setTimeout(() => {
         measureLayout()
@@ -355,6 +364,7 @@ export function usePixelMusicEffects() {
         cancelAnimationFrame(rafId)
         clearTimeout(settleTimer)
         if (resizeTimer) clearTimeout(resizeTimer)
+        if (legalObserver) legalObserver.disconnect()
         window.removeEventListener('scroll', requestShapeUpdate)
         window.removeEventListener('resize', onResize)
       })
