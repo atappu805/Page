@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export interface ElasticGalleryItem {
   id: string
@@ -21,6 +21,8 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
   const defaultId = initialActiveId ?? items[0]?.id ?? null
   const [activeId, setActiveId] = useState<string | null>(defaultId)
   const [previewItem, setPreviewItem] = useState<ElasticGalleryItem | null>(null)
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null)
+  const didSwipeRef = useRef(false)
 
   useEffect(() => {
     if (!items.some((item) => item.id === activeId)) {
@@ -28,20 +30,59 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
     }
   }, [items, initialActiveId, activeId])
 
+  const stepActive = (delta: number) => {
+    if (!items.length) return
+    const idx = items.findIndex((item) => item.id === activeId)
+    const cur = idx === -1 ? 0 : idx
+    const nextIdx = Math.max(0, Math.min(items.length - 1, cur + delta))
+    const nextItem = items[nextIdx]
+    if (nextItem) {
+      setActiveId(nextItem.id)
+      if (previewItem) setPreviewItem(nextItem)
+    }
+  }
+
   useEffect(() => {
     if (!previewItem) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setPreviewItem(null)
+      else if (e.key === 'ArrowRight') stepActive(1)
+      else if (e.key === 'ArrowLeft') stepActive(-1)
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [previewItem])
+  }, [previewItem, activeId, items])
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0]
+    if (!t) return
+    touchStartRef.current = { x: t.clientX, y: t.clientY }
+    didSwipeRef.current = false
+  }
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStartRef.current
+    const t = e.changedTouches[0]
+    touchStartRef.current = null
+    if (!start || !t) return
+
+    const dx = t.clientX - start.x
+    const dy = t.clientY - start.y
+    if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy)) {
+      didSwipeRef.current = true
+      stepActive(dx < 0 ? 1 : -1)
+    }
+  }
 
   return (
     <>
       <div className="w-full py-2">
         {/* Always horizontal flex-row so 9:20 vertical phone screenshots display cleanly on mobile & desktop */}
-        <div className="mx-auto flex h-[450px] w-full flex-row gap-1.5 sm:h-[520px] md:h-[580px] md:gap-3">
+        <div
+          className="mx-auto flex h-[450px] w-full touch-pan-y flex-row gap-1.5 sm:h-[520px] md:h-[580px] md:gap-3"
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
+        >
           {items.map((item) => {
             const isActive = activeId === item.id
             return (
@@ -54,6 +95,10 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
                 onMouseEnter={() => setActiveId(item.id)}
                 onFocus={() => setActiveId(item.id)}
                 onClick={() => {
+                  if (didSwipeRef.current) {
+                    didSwipeRef.current = false
+                    return
+                  }
                   if (isActive) {
                     setPreviewItem(item)
                   } else {
@@ -61,7 +106,13 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
                   }
                 }}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+                  if (e.key === 'ArrowRight') {
+                    e.preventDefault()
+                    stepActive(1)
+                  } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault()
+                    stepActive(-1)
+                  } else if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
                     if (isActive) {
                       setPreviewItem(item)
@@ -84,6 +135,7 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
                     alt={item.alt}
                     loading="lazy"
                     decoding="async"
+                    draggable={false}
                     className={cn(
                       'h-full w-full object-cover object-center transition-transform duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)]',
                       isActive ? 'scale-100' : 'scale-105',
@@ -169,6 +221,8 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
           aria-modal="true"
           aria-label={previewItem.title}
           onClick={() => setPreviewItem(null)}
+          onTouchStart={handleTouchStart}
+          onTouchEnd={handleTouchEnd}
         >
           <div
             className="relative flex max-h-[90vh] flex-col items-center gap-3"
@@ -177,6 +231,7 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
             <img
               src={previewItem.src}
               alt={previewItem.alt}
+              draggable={false}
               className="max-h-[80vh] w-auto rounded-[24px] shadow-2xl"
             />
             <div className="flex items-center gap-3 rounded-full bg-[#241c19] px-5 py-2 text-sm font-semibold text-[#f7ede7]">
