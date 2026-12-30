@@ -123,7 +123,6 @@ export function usePixelMusicEffects() {
       ).map((el) => ({ el, top: 0, bottom: 0 }))
 
       const contactSection = document.getElementById('contact')
-      const legalSection = document.getElementById('legal')
       const closingContainer = document.getElementById('closingOrganic')
       const closingTriangle = document.getElementById('closingTriangle')
       const closingCookie = document.getElementById('closingCookie')
@@ -343,16 +342,6 @@ export function usePixelMusicEffects() {
       window.addEventListener('scroll', requestShapeUpdate, { passive: true })
       window.addEventListener('resize', onResize, { passive: true })
 
-      // Re-measure smoothly only when the Policies section height changes (tab switch)
-      let legalObserver: ResizeObserver | undefined
-      if (legalSection && typeof ResizeObserver !== 'undefined') {
-        legalObserver = new ResizeObserver(() => {
-          measureLayout()
-          requestShapeUpdate()
-        })
-        legalObserver.observe(legalSection)
-      }
-
       // Re-measure once after images/fonts settle instead of a continuous body ResizeObserver
       const settleTimer = setTimeout(() => {
         measureLayout()
@@ -366,7 +355,6 @@ export function usePixelMusicEffects() {
         cancelAnimationFrame(rafId)
         clearTimeout(settleTimer)
         if (resizeTimer) clearTimeout(resizeTimer)
-        if (legalObserver) legalObserver.disconnect()
         window.removeEventListener('scroll', requestShapeUpdate)
         window.removeEventListener('resize', onResize)
       })

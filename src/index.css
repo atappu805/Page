@@ -206,30 +206,37 @@ html[data-theme="dark"] .m3-carousel-section {
     transform 160ms var(--pm-ease-out) !important;
 }
 
-/* Single persistent Policies card with smooth height & text crossfade */
+/* Single persistent Policies card — stacked grid keeps constant height (zero page/cookie jump) */
 .legal-section {
   overflow-anchor: none;
 }
 
-.legal-card-viewport {
-  overflow: hidden;
-  transition: height 320ms var(--pm-ease-out);
-  will-change: height;
+.legal-card-stack {
+  display: grid;
+  align-items: start;
 }
 
-.legal-content-swap {
-  animation: pmPolicyFade 240ms var(--pm-ease-out) both;
+.legal-panel {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 8px, 0);
+  transition:
+    opacity 220ms var(--pm-ease-out),
+    transform 240ms var(--pm-ease-out),
+    visibility 0ms linear 220ms;
 }
 
-@keyframes pmPolicyFade {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
+.legal-panel.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+  transition:
+    opacity 240ms 40ms var(--pm-ease-out),
+    transform 260ms 40ms var(--pm-ease-out),
+    visibility 0ms linear 0ms;
 }
 
 /* Expressive wave divider inspired by PixelMusic Android sheets */
@@ -436,12 +443,12 @@ html[data-theme="dark"] .mobile-nav {
 /* ==================== REDUCED MOTION ==================== */
 @media (prefers-reduced-motion: reduce) {
   .pm-eq-bars span,
-  .legal-content-swap,
   .tab-pane.active .legal-card {
     animation: none !important;
   }
-  .legal-card-viewport {
-    transition: none !important;
+  .legal-panel {
+    transition-duration: 140ms !important;
+    transform: none !important;
   }
   .faq-panel,
   .faq-panel-inner .faq-content,

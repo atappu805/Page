@@ -1474,23 +1474,6 @@ function PoliciesSection({
   activeTab: PolicyTab
   onSelectTab: (tab: PolicyTab) => void
 }) {
-  const viewportRef = useRef<HTMLDivElement>(null)
-  const contentRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    const vp = viewportRef.current
-    const inner = contentRef.current
-    if (!vp || !inner) return
-
-    const syncHeight = () => {
-      vp.style.height = `${inner.offsetHeight}px`
-    }
-
-    syncHeight()
-    window.addEventListener('resize', syncHeight, { passive: true })
-    return () => window.removeEventListener('resize', syncHeight)
-  }, [activeTab])
-
   return (
     <section id="legal" className="legal-section" aria-labelledby="legal-title">
       <div className="section-header">
@@ -1522,86 +1505,93 @@ function PoliciesSection({
         ))}
       </div>
 
-      <div className="legal-card" role="tabpanel" id={activeTab}>
-        <div ref={viewportRef} className="legal-card-viewport">
-          <div ref={contentRef} key={activeTab} className="legal-content-swap">
-            {activeTab === 'ytm-policy' && (
-              <>
-                <h2>YouTube Music &amp; WebView Policy</h2>
-                <p className="policy-meta">Version 1.1 · Effective October 9, 2026</p>
-                <aside className="callout">
-                  <p>PixelMusic opens YouTube Music in an Android WebView. When you sign in, browse or play content, that activity is handled by Google under Google&apos;s terms and privacy policies.</p>
-                </aside>
-                <h3>1. Sign-in</h3>
-                <p>Sign-in happens on the YouTube Music website shown inside PixelMusic&apos;s WebView, and Google processes your authentication. PixelMusic does not provide its own Google password form.</p>
+      <div className="legal-card">
+        <div className="legal-card-stack">
+          <div
+            id="ytm-policy"
+            role="tabpanel"
+            aria-hidden={activeTab !== 'ytm-policy'}
+            className={`legal-panel${activeTab === 'ytm-policy' ? ' is-active' : ''}`}
+          >
+            <h2>YouTube Music &amp; WebView Policy</h2>
+            <p className="policy-meta">Version 1.1 · Effective October 9, 2026</p>
+            <aside className="callout">
+              <p>PixelMusic opens YouTube Music in an Android WebView. When you sign in, browse or play content, that activity is handled by Google under Google&apos;s terms and privacy policies.</p>
+            </aside>
+            <h3>1. Sign-in</h3>
+            <p>Sign-in happens on the YouTube Music website shown inside PixelMusic&apos;s WebView, and Google processes your authentication. PixelMusic does not provide its own Google password form.</p>
 
-                <h3>2. What Google handles and what stays on your device</h3>
-                <ul>
-                  <li><strong>Handled by Google:</strong> account activity such as playback history, liked songs and recommendations, according to your Google account settings.</li>
-                  <li><strong>Stored on your device:</strong> WebView cookies and session data that keep you signed in, plus your local library index and app settings.</li>
-                  <li><strong>Network requests:</strong> sign-in, browsing and playback requests go to YouTube Music and its supporting services.</li>
-                </ul>
+            <h3>2. What Google handles and what stays on your device</h3>
+            <ul>
+              <li><strong>Handled by Google:</strong> account activity such as playback history, liked songs and recommendations, according to your Google account settings.</li>
+              <li><strong>Stored on your device:</strong> WebView cookies and session data that keep you signed in, plus your local library index and app settings.</li>
+              <li><strong>Network requests:</strong> sign-in, browsing and playback requests go to YouTube Music and its supporting services.</li>
+            </ul>
 
-                <h3>3. Signing out and clearing data</h3>
-                <p>Sign out in YouTube Music, or clear the WebView data in PixelMusic&apos;s settings where available. Clearing data on your device removes locally stored session information but does not delete activity already saved to your Google account. Manage connected devices and account activity in your Google Account settings.</p>
+            <h3>3. Signing out and clearing data</h3>
+            <p>Sign out in YouTube Music, or clear the WebView data in PixelMusic&apos;s settings where available. Clearing data on your device removes locally stored session information but does not delete activity already saved to your Google account. Manage connected devices and account activity in your Google Account settings.</p>
 
-                <h3>4. Third-party policies</h3>
-                <ul>
-                  <li><strong>Google Privacy Policy:</strong> <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">policies.google.com/privacy</a></li>
-                  <li><strong>YouTube Terms of Service:</strong> <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">youtube.com/t/terms</a></li>
-                </ul>
-                <p>PixelMusic is an independent project and is not affiliated with or endorsed by Google or YouTube.</p>
-              </>
-            )}
+            <h3>4. Third-party policies</h3>
+            <ul>
+              <li><strong>Google Privacy Policy:</strong> <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">policies.google.com/privacy</a></li>
+              <li><strong>YouTube Terms of Service:</strong> <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">youtube.com/t/terms</a></li>
+            </ul>
+            <p>PixelMusic is an independent project and is not affiliated with or endorsed by Google or YouTube.</p>
+          </div>
 
-            {activeTab === 'privacy' && (
-              <>
-                <h2>Privacy Policy</h2>
-                <p className="policy-meta">Version 1.1 · Effective October 9, 2026</p>
-                <p>This policy explains what the PixelMusic app does with data. The app&apos;s source code is public, so you can check these statements against the implementation.</p>
+          <div
+            id="privacy"
+            role="tabpanel"
+            aria-hidden={activeTab !== 'privacy'}
+            className={`legal-panel${activeTab === 'privacy' ? ' is-active' : ''}`}
+          >
+            <h2>Privacy Policy</h2>
+            <p className="policy-meta">Version 1.1 · Effective October 9, 2026</p>
+            <p>This policy explains what the PixelMusic app does with data. The app&apos;s source code is public, so you can check these statements against the implementation.</p>
 
-                <h3>1. What PixelMusic itself collects</h3>
-                <p>The PixelMusic project does not run a server that collects your personal information, and the app is not built to show ads. Your local library index, playlists and settings are stored on your device.</p>
+            <h3>1. What PixelMusic itself collects</h3>
+            <p>The PixelMusic project does not run a server that collects your personal information, and the app is not built to show ads. Your local library index, playlists and settings are stored on your device.</p>
 
-                <h3>2. What third parties handle</h3>
-                <p>When you use YouTube Music or other online sources inside the app, those services receive the requests needed to work and process them under their own policies. See the YouTube Music Policy tab for details.</p>
+            <h3>2. What third parties handle</h3>
+            <p>When you use YouTube Music or other online sources inside the app, those services receive the requests needed to work and process them under their own policies. See the YouTube Music Policy tab for details.</p>
 
-                <h3>3. Permissions</h3>
-                <ul>
-                  <li><strong>Audio files &amp; media:</strong> to index and play music stored on your device.</li>
-                  <li><strong>Notifications &amp; foreground service:</strong> to show playback controls while audio plays.</li>
-                  <li><strong>Internet:</strong> to stream content you request, such as YouTube Music.</li>
-                </ul>
+            <h3>3. Permissions</h3>
+            <ul>
+              <li><strong>Audio files &amp; media:</strong> to index and play music stored on your device.</li>
+              <li><strong>Notifications &amp; foreground service:</strong> to show playback controls while audio plays.</li>
+              <li><strong>Internet:</strong> to stream content you request, such as YouTube Music.</li>
+            </ul>
 
-                <h3>4. Verify it yourself</h3>
-                <p>Source code: <a href="https://github.com/Saurav-02/PixelMusic" target="_blank" rel="noopener noreferrer">github.com/Saurav-02/PixelMusic</a>. Third-party libraries and their licenses are listed in the repository.</p>
+            <h3>4. Verify it yourself</h3>
+            <p>Source code: <a href="https://github.com/Saurav-02/PixelMusic" target="_blank" rel="noopener noreferrer">github.com/Saurav-02/PixelMusic</a>. Third-party libraries and their licenses are listed in the repository.</p>
 
-                <h3>5. Questions and security reports</h3>
-                <p>Ask privacy questions or report security concerns directly via our official Telegram bot <a href="https://t.me/thePixelMusicBot" target="_blank" rel="noopener noreferrer">@thePixelMusicBot</a>.</p>
+            <h3>5. Questions and security reports</h3>
+            <p>Ask privacy questions or report security concerns directly via our official Telegram bot <a href="https://t.me/thePixelMusicBot" target="_blank" rel="noopener noreferrer">@thePixelMusicBot</a>.</p>
 
-                <h3>6. Changes</h3>
-                <p>If this policy changes, the version number and effective date above will be updated.</p>
-              </>
-            )}
+            <h3>6. Changes</h3>
+            <p>If this policy changes, the version number and effective date above will be updated.</p>
+          </div>
 
-            {activeTab === 'terms' && (
-              <>
-                <h2>Terms of Service</h2>
-                <p className="policy-meta">Version 1.1 · Effective October 9, 2026</p>
+          <div
+            id="terms"
+            role="tabpanel"
+            aria-hidden={activeTab !== 'terms'}
+            className={`legal-panel${activeTab === 'terms' ? ' is-active' : ''}`}
+          >
+            <h2>Terms of Service</h2>
+            <p className="policy-meta">Version 1.1 · Effective October 9, 2026</p>
 
-                <h3>1. Acceptance</h3>
-                <p>By downloading, installing or using PixelMusic you agree to these terms. If you disagree, stop using the app.</p>
+            <h3>1. Acceptance</h3>
+            <p>By downloading, installing or using PixelMusic you agree to these terms. If you disagree, stop using the app.</p>
 
-                <h3>2. Software license</h3>
-                <p>PixelMusic is distributed under the open-source license in its <a href="https://github.com/Saurav-02/PixelMusic" target="_blank" rel="noopener noreferrer">GitHub repository</a>. That license governs how you may use, copy and modify the code.</p>
+            <h3>2. Software license</h3>
+            <p>PixelMusic is distributed under the open-source license in its <a href="https://github.com/Saurav-02/PixelMusic" target="_blank" rel="noopener noreferrer">GitHub repository</a>. That license governs how you may use, copy and modify the code.</p>
 
-                <h3>3. Third-party services</h3>
-                <p>Use of YouTube Music or other external services is also governed by those providers&apos; terms and policies.</p>
+            <h3>3. Third-party services</h3>
+            <p>Use of YouTube Music or other external services is also governed by those providers&apos; terms and policies.</p>
 
-                <h3>4. Disclaimer</h3>
-                <p>PixelMusic is provided &quot;AS IS&quot; and &quot;AS AVAILABLE&quot; without warranties of any kind, express or implied. The maintainers are not liable for damages arising from use of this software.</p>
-              </>
-            )}
+            <h3>4. Disclaimer</h3>
+            <p>PixelMusic is provided &quot;AS IS&quot; and &quot;AS AVAILABLE&quot; without warranties of any kind, express or implied. The maintainers are not liable for damages arising from use of this software.</p>
           </div>
         </div>
       </div>
