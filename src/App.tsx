@@ -524,13 +524,19 @@ function HeroSection({ onSelectEdition }: { onSelectEdition: (ed: EditionKey) =>
   )
 }
 
-function RibbonGlowSection() {
+function RibbonGlowBackground({ isDark }: { isDark: boolean }) {
   return (
-    <section
-      aria-label="Ribbon Glow ambient visual"
-      className="relative mb-20 h-[340px] w-full overflow-hidden rounded-[32px] bg-[#0B0A10] sm:h-[420px]"
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      style={{ opacity: isDark ? 0.55 : 0.45 }}
     >
       <RibbonGlow
+        background={isDark ? '#191311' : '#faf5ef'}
+        color1={isDark ? '#c46b45' : '#d68b67'}
+        color2={isDark ? '#f3b79b' : '#f2c4aa'}
+        speed={40}
+        hover={85}
         style={{
           minWidth: 0,
           minHeight: 0,
@@ -538,7 +544,7 @@ function RibbonGlowSection() {
           height: '100%',
         }}
       />
-    </section>
+    </div>
   )
 }
 
@@ -1701,6 +1707,7 @@ export default function App() {
 
   return (
     <>
+      <RibbonGlowBackground isDark={isDark} />
       <a className="skip-link" href="#main">Skip to content</a>
 
       <Navbar isDark={isDark} onToggleTheme={() => applyTheme(!isDark, true)} />
@@ -1708,7 +1715,6 @@ export default function App() {
       <main className="container" id="main">
         <span id="top" />
         <HeroSection onSelectEdition={handleSelectEdition} />
-        <RibbonGlowSection />
         <ShowcaseSection />
         <FeaturesSection />
         <DownloadSection
