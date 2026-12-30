@@ -36,6 +36,15 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
   )
   const activeItem = items[activeIndex]
 
+  // Keep at most 5 cards in the elastic strip at once (sliding window for All 18)
+  const MAX_VISIBLE = 5
+  const windowStart =
+    items.length <= MAX_VISIBLE
+      ? 0
+      : Math.max(0, Math.min(items.length - MAX_VISIBLE, activeIndex - Math.floor(MAX_VISIBLE / 2)))
+  const visibleItems =
+    items.length <= MAX_VISIBLE ? items : items.slice(windowStart, windowStart + MAX_VISIBLE)
+
   const stepActive = (delta: number) => {
     if (!items.length) return
     const nextIdx = Math.max(0, Math.min(items.length - 1, activeIndex + delta))
@@ -90,7 +99,7 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
-          {items.map((item) => {
+          {visibleItems.map((item) => {
             const isActive = activeId === item.id
             return (
               <div

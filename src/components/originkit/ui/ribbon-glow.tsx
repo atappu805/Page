@@ -4,11 +4,8 @@
 import * as React from "react"
 import { useEffect, useRef } from "react"
 
-const MAX_DPR = 2
 const NAME = "RibbonGlow"
 
-// Field shape, frozen (rule 11b): the "Glacier" composition from the preview.
-const LAYERS = 84
 const TWIST = 1.25 // radians of swirl at full Hover under the pointer
 const DRAG = 0.18 // how far pointer motion drags the plane
 
@@ -17,10 +14,11 @@ const vec2 P[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
 void main() { gl_Position = vec4(P[gl_VertexID], 0.0, 1.0); }
 `
 
-// No backticks anywhere in the shader strings: one inside a GLSL comment would
-// end the template literal.
-const FIELD_SRC = `#version 300 es
-precision highp float;
+function buildFieldSrc(layers: number, mobile: boolean) {
+    // Compensate gain slightly when using fewer layers on mobile so brightness matches desktop
+    const gain = mobile ? 0.88 : 0.62
+    return `#version 300 es
+precision ${mobile ? "mediump" : "highp"} float;
 uniform vec2 uRes;
 uniform float uTime;
 uniform vec3 uC1;
@@ -34,10 +32,10 @@ uniform vec2 uVel;
 out vec4 o;
 
 const float TAU = 6.28318530718;
-const float LAYERS = ${LAYERS.toFixed(1)};
+const float LAYERS = ${layers.toFixed(1)};
 const float TWIST = ${TWIST.toFixed(3)};
 const float DRAG = ${DRAG.toFixed(3)};
-const float GAIN = 0.62;
+const float GAIN = ${gain.toFixed(2)};
 const vec2 CENTRE = vec2(-0.62, 0.24);
 const float TILT = 0.6;
 const float ZOOM = 1.05;
@@ -61,9 +59,6 @@ void main() {
   vec2 R = uRes;
   vec2 pos = (gl_FragCoord.xy - 0.5 * R) / R.y;
 
-  // The plane swirls around the pointer and is dragged by its motion. Skipped
-  // outright at zero weight: mouse + (pos - mouse) does not round-trip, so
-  // Hover 0 would still nudge the frame by a float ulp.
   vec2 d = pos - uMouse;
   float w = uOn * exp(-dot(d, d) / (uReach * uReach));
   if (w > 1e-4) pos = uMouse + rot(w * TWIST) * d * (1.0 - 0.3 * min(w, 1.0)) - uVel * min(w, 1.0) * DRAG;
@@ -92,6 +87,7 @@ void main() {
   o = vec4(col, 1.0);
 }
 `
+}
 
 const FINISH_SRC = `#version 300 es
 precision highp float;
@@ -349,12 +345,24 @@ export default function RibbonGlow(props: RibbonGlowProps) {
         const canvas = canvasRef.current
         const root = rootRef.current
         if (!canvas || !root) return
-        const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false })
+        const isMobile =
+            window.matchMedia("(pointer: coarse)").matches ||
+            window.innerWidth < 820 ||
+            (navigator.hardwareConcurrency || 8) <= 4
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+        const gl = canvas.getContext("webgl2", {
+            antialias: false,
+            alpha: false,
+            depth: false,
+            stencil: false,
+            powerPreference: "low-power",
+        })
         if (!gl) {
             console.error(`${NAME}: WebGL2 unavailable`)
             return
         }
-        const field = link(gl, FIELD_SRC, "field")
+        const field = link(gl, buildFieldSrc(isMobile ? 34 : 68, isMobile), "field")
         const finish = link(gl, FINISH_SRC, "finish")
         if (!field || !finish) return
         const uf = locations(gl, field, ["uRes", "uTime", "uC1", "uC2", "uSize", "uAngle", "uMouse", "uOn", "uReach", "uVel"])
@@ -362,8 +370,8 @@ export default function RibbonGlow(props: RibbonGlowProps) {
         const vao = gl.createVertexArray()
         gl.bindVertexArray(vao)
         const target = fieldTarget(gl)
-        const pointer = trackPointer(root)
-        const ptr = pointer.p
+        const pointer = isMobile ? null : trackPointer(root)
+        const ptr = pointer ? pointer.p : { tx: 0, ty: 0, inside: false, seen: false }
 
         // Eased pointer state, in CSS px (y down) and CSS px per second.
         let mx = 0
@@ -373,16 +381,26 @@ export default function RibbonGlow(props: RibbonGlowProps) {
         let on = 0
         let raf = 0
         let last = -1
+        let lastDraw = 0
         let clock = 0
+        const minFrameInterval = isMobile ? 33 : 16 // 30fps cap on mobile, 60fps on desktop
 
         const render = (now: number) => {
-            raf = requestAnimationFrame(render)
-            const dt = last < 0 ? 0 : clampN((now - last) / 1000, 0, 0.05)
+            if (!reducedMotion) raf = requestAnimationFrame(render)
+            if (document.hidden) {
+                last = -1
+                return
+            }
+            if (lastDraw && now - lastDraw < minFrameInterval) return
+            lastDraw = now
+
+            const dt = last < 0 ? 0 : clampN((now - last) / 1000, 0, 0.08)
             last = now
             const v = vRef.current
             clock = (clock + dt * v.speed) % 3600
 
-            const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
+            const maxDpr = isMobile ? 0.85 : 1.5
+            const dpr = Math.min(window.devicePixelRatio || 1, maxDpr)
             const cw = canvas.clientWidth || 1200
             const ch = canvas.clientHeight || 800
             const bw = Math.max(1, Math.round(cw * dpr))
@@ -391,7 +409,8 @@ export default function RibbonGlow(props: RibbonGlowProps) {
                 canvas.width = bw
                 canvas.height = bh
             }
-            target.resize(Math.max(1, Math.round(bw / 2)), Math.max(1, Math.round(bh / 2)))
+            const fieldDiv = isMobile ? 2.5 : 2
+            target.resize(Math.max(1, Math.round(bw / fieldDiv)), Math.max(1, Math.round(bh / fieldDiv)))
 
             // Presence fades in and out; position is lightly smoothed; velocity
             // is the smoothed derivative of that position.
@@ -449,10 +468,16 @@ export default function RibbonGlow(props: RibbonGlowProps) {
             gl.drawArrays(gl.TRIANGLES, 0, 3)
         }
 
+        const onVisibility = () => {
+            if (!document.hidden) last = -1
+        }
+        document.addEventListener("visibilitychange", onVisibility)
+
         raf = requestAnimationFrame(render)
         return () => {
             cancelAnimationFrame(raf)
-            pointer.dispose()
+            document.removeEventListener("visibilitychange", onVisibility)
+            if (pointer) pointer.dispose()
             target.dispose()
             gl.deleteVertexArray(vao)
             gl.deleteProgram(field)

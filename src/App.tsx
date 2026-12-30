@@ -5,7 +5,7 @@ import { usePixelMusicEffects } from './hooks/usePixelMusicEffects'
 
 type EditionKey = 'release' | 'offline' | 'test'
 type PolicyTab = 'ytm-policy' | 'privacy' | 'terms'
-type GalleryFilter = 'featured' | 'listening' | 'library' | 'customization'
+type GalleryFilter = 'all' | 'listening' | 'library' | 'customization'
 
 interface ReleaseAsset {
   name: string
@@ -94,22 +94,14 @@ const EDITION_CONFIG: Record<
   },
 }
 
-const FEATURED_TITLES = new Set([
-  'Now Playing',
-  'Synchronized Lyrics',
-  'PixelJam Live Room',
-  'Equalizer & Audio FX',
-  'Themes & AMOLED Black',
-])
-
-const CATEGORY_LABELS: Record<Exclude<GalleryFilter, 'featured'>, string> = {
+const CATEGORY_LABELS: Record<Exclude<GalleryFilter, 'all'>, string> = {
   listening: 'Listening & Social',
   library: 'Library & Discovery',
   customization: 'Customization & Tools',
 }
 
 const SCREENSHOTS: Array<{
-  category: Exclude<GalleryFilter, 'featured'>
+  category: Exclude<GalleryFilter, 'all'>
   title: string
   src: string
   alt: string
@@ -570,12 +562,10 @@ function RibbonGlowBackground({ isDark }: { isDark: boolean }) {
 }
 
 function ShowcaseSection() {
-  const [filter, setFilter] = useState<GalleryFilter>('featured')
+  const [filter, setFilter] = useState<GalleryFilter>('all')
 
   const visibleShots =
-    filter === 'featured'
-      ? SCREENSHOTS.filter((s) => FEATURED_TITLES.has(s.title))
-      : SCREENSHOTS.filter((s) => s.category === filter)
+    filter === 'all' ? SCREENSHOTS : SCREENSHOTS.filter((s) => s.category === filter)
 
   const galleryItems = visibleShots.map((shot, idx) => ({
     id: (idx + 1 < 10 ? '0' : '') + (idx + 1),
@@ -611,7 +601,7 @@ function ShowcaseSection() {
         <div className="m3-filter-bar" role="tablist" aria-label="Showcase categories">
           {(
             [
-              { id: 'featured', label: 'Featured (5)', Icon: CookieSvg },
+              { id: 'all', label: 'All (18)', Icon: CookieSvg },
               { id: 'listening', label: 'Listening & Social', Icon: StarSvg },
               { id: 'library', label: 'Library & Discovery', Icon: SquircleSvg },
               { id: 'customization', label: 'Customization & Tools', Icon: TriangleSvg },
