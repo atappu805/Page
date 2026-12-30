@@ -145,16 +145,6 @@ html[data-theme="dark"] .navbar.navbar-scrolled {
   transform: scale(0.96);
 }
 
-.pm-pill-morph {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  color: var(--dp-color-art-accent);
-}
-
 html[data-theme="dark"] .pm-identity-pill {
   background-color: var(--dp-color-surface-muted);
   border: none;
@@ -165,38 +155,23 @@ html[data-theme="dark"] .pm-identity-pill:hover {
   background-color: #41322c;
 }
 
-/* Morphing M3E backdrop for the theme toggle button */
+/* Clean M3E filled theme toggle with native spring corner-radius morphing */
 .theme-toggle {
-  background-color: transparent !important;
-  overflow: visible;
+  border-radius: 9999px !important;
+  transition:
+    background-color 220ms var(--pm-ease-out),
+    color 220ms var(--pm-ease-out),
+    border-radius 320ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1) !important;
 }
 
-.theme-toggle-shape {
-  position: absolute;
-  inset: -2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--dp-color-surface-muted);
-  pointer-events: none;
-  transition: color 220ms var(--pm-ease-out);
+html[data-theme="dark"] .theme-toggle {
+  border-radius: 14px !important;
 }
 
-.theme-toggle:hover .theme-toggle-shape {
-  color: var(--dp-color-highlight);
-}
-
-html[data-theme="dark"] .theme-toggle .theme-toggle-shape {
-  color: var(--dp-color-surface-muted);
-}
-
-html[data-theme="dark"] .theme-toggle:hover .theme-toggle-shape {
-  color: var(--dp-color-highlight);
-}
-
-.theme-toggle .theme-icon {
-  position: relative;
-  z-index: 1;
+.theme-toggle:active {
+  border-radius: 12px !important;
+  transform: scale(0.92) !important;
 }
 
 /* Solid filled M3E cards & containers — zero harsh borders */

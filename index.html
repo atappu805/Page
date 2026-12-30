@@ -6,6 +6,7 @@
     <title>PixelMusic — Open-Source Android Music Player by Saurav-02</title>
     <meta name="description" content="PixelMusic by Saurav-02 is a free, open-source Android music player available in Release (YouTube Music + Local), Local (Offline), and Test (Beta) editions. Material 3 Expressive design, synchronized lyrics, and inbuilt EQ.">
     <link rel="canonical" href="https://pixelmusic.pages.dev/">
+    <meta name="color-scheme" content="light dark">
     <meta name="theme-color" id="themeColorMeta" content="#faf5ef">
     <script>
         (function(){
@@ -13,6 +14,7 @@
                 var saved = localStorage.getItem('pm_theme');
                 var dark = saved ? saved === 'dark' : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
                 document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+                document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
                 var m = document.getElementById('themeColorMeta');
                 if (m) m.setAttribute('content', dark ? '#191311' : '#faf5ef');
             } catch (_) {}
