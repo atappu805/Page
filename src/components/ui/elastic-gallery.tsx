@@ -30,11 +30,15 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
     }
   }, [items, initialActiveId, activeId])
 
+  const activeIndex = Math.max(
+    0,
+    items.findIndex((item) => item.id === activeId),
+  )
+  const activeItem = items[activeIndex]
+
   const stepActive = (delta: number) => {
     if (!items.length) return
-    const idx = items.findIndex((item) => item.id === activeId)
-    const cur = idx === -1 ? 0 : idx
-    const nextIdx = Math.max(0, Math.min(items.length - 1, cur + delta))
+    const nextIdx = Math.max(0, Math.min(items.length - 1, activeIndex + delta))
     const nextItem = items[nextIdx]
     if (nextItem) {
       setActiveId(nextItem.id)
@@ -51,7 +55,7 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [previewItem, activeId, items])
+  }, [previewItem, activeIndex, items])
 
   const handleTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0]
@@ -73,6 +77,9 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
       stepActive(dx < 0 ? 1 : -1)
     }
   }
+
+  const numStr = (activeIndex + 1 < 10 ? '0' : '') + (activeIndex + 1)
+  const totalStr = (items.length < 10 ? '0' : '') + items.length
 
   return (
     <>
@@ -125,92 +132,56 @@ export function ElasticGallery({ items, initialActiveId }: ElasticGalleryProps) 
                   'relative min-w-0 cursor-pointer overflow-hidden rounded-[22px] bg-[#191311] outline-none md:rounded-[26px]',
                   'transition-[flex,filter] duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]',
                   isActive ? 'flex-[5.5] md:flex-[3.5]' : 'flex-[0.65] md:flex-[1]',
-                  isActive ? 'brightness-100' : 'brightness-90 hover:brightness-100',
+                  isActive ? 'brightness-100' : 'brightness-75 hover:brightness-90',
                 )}
               >
-                {/* Background Screenshot Layer */}
-                <div className="absolute inset-0 h-full w-full">
-                  <img
-                    src={item.src}
-                    alt={item.alt}
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    className={cn(
-                      'h-full w-full object-cover object-center transition-transform duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)]',
-                      isActive ? 'scale-100' : 'scale-105',
-                    )}
-                  />
-                  {/* Scrim: dark tint on collapsed strips so white labels stay readable over light screenshots */}
-                  <div
-                    className={cn(
-                      'absolute inset-0 transition-opacity duration-500',
-                      isActive
-                        ? 'bg-gradient-to-t from-black/85 via-black/15 to-transparent opacity-100'
-                        : 'bg-black/55 opacity-100',
-                    )}
-                  />
-                </div>
-
-                {/* Content Container */}
-                <div className="absolute inset-0 flex h-full flex-col justify-end p-3.5 md:p-6">
-                  {/* Active Content */}
-                  <div
-                    className={cn(
-                      'flex flex-col gap-1 transition-all duration-500 md:gap-1.5',
-                      isActive
-                        ? 'translate-y-0 opacity-100 delay-150'
-                        : 'pointer-events-none translate-y-8 opacity-0',
-                    )}
-                  >
-                    <div className="flex items-center">
-                      <span className="rounded-full bg-black/45 px-2.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-white backdrop-blur-md md:px-3 md:py-1 md:text-xs">
-                        {item.category}
-                      </span>
-                    </div>
-
-                    <h3
-                      className="text-lg font-bold leading-tight tracking-tight text-white md:text-3xl"
-                      style={{ color: '#ffffff' }}
-                    >
-                      {item.title}
-                    </h3>
-
-                    <div className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-widest text-white/90 md:mt-1.5 md:text-xs">
-                      <span>Full Preview</span>
-                      <svg
-                        width="13"
-                        height="13"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <line x1="7" y1="17" x2="17" y2="7" />
-                        <polyline points="7 7 17 7 17 17" />
-                      </svg>
-                    </div>
-                  </div>
-
-                  {/* Inactive Content: Clean Vertical Title on both Mobile & Desktop */}
-                  <div
-                    className={cn(
-                      'pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 transition-all duration-300 md:bottom-7',
-                      isActive ? 'scale-75 opacity-0' : 'opacity-100 delay-200',
-                    )}
-                  >
-                    <span className="block whitespace-nowrap text-[11px] font-bold uppercase tracking-widest text-white [writing-mode:vertical-rl] md:text-base">
-                      {item.title}
-                    </span>
-                  </div>
-                </div>
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                  className={cn(
+                    'h-full w-full object-cover object-center transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]',
+                    isActive ? 'scale-100' : 'scale-105',
+                  )}
+                />
               </div>
             )
           })}
         </div>
+
+        {/* Clean caption & step counter below the gallery (zero overlay on screenshots) */}
+        {activeItem && (
+          <div className="m3-carousel-footer">
+            <div className="m3-carousel-status" aria-live="polite">
+              <span className="m3-status-badge">{numStr} / {totalStr}</span>
+              <span className="m3-status-title">{activeItem.title}</span>
+            </div>
+            <div className="m3-carousel-nav-buttons">
+              <button
+                type="button"
+                className="m3-carousel-fab prev-fab"
+                aria-label="Previous screenshot"
+                onClick={() => stepActive(-1)}
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className="m3-carousel-fab next-fab"
+                aria-label="Next screenshot"
+                onClick={() => stepActive(1)}
+              >
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Full-Screen Screenshot Lightbox */}
