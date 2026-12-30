@@ -27,6 +27,22 @@ function getMorphSvgPath(coords: number[]) {
   return d + ' Z'
 }
 
+interface TrackedNode {
+  el: HTMLElement
+  top: number
+  bottom: number
+}
+
+function getDocTop(el: HTMLElement) {
+  let top = 0
+  let cur: HTMLElement | null = el
+  while (cur) {
+    top += cur.offsetTop
+    cur = cur.offsetParent as HTMLElement | null
+  }
+  return top
+}
+
 export function usePixelMusicEffects() {
   useEffect(() => {
     const cleanups: Array<() => void> = []
@@ -37,7 +53,7 @@ export function usePixelMusicEffects() {
       staggerGroups.forEach((groupSel) => {
         document.querySelectorAll(groupSel).forEach((group) => {
           Array.from(group.children).forEach((child, idx) => {
-            ;(child as HTMLElement).style.setProperty('--reveal-delay', Math.min(idx * 45, 240) + 'ms')
+            ;(child as HTMLElement).style.setProperty('--reveal-delay', Math.min(idx * 40, 200) + 'ms')
           })
         })
       })
@@ -70,7 +86,7 @@ export function usePixelMusicEffects() {
               }
             })
           },
-          { root: null, rootMargin: '0px 0px -24px 0px', threshold: 0.04 },
+          { root: null, rootMargin: '0px 0px -16px 0px', threshold: 0.02 },
         )
 
         targets.forEach((el) => observer.observe(el))
@@ -78,7 +94,7 @@ export function usePixelMusicEffects() {
       }
     }
 
-    // 2. Page-wide Reactive Shapes
+    // 2. Viewport-culled Reactive Shapes (zero off-screen DOM writes)
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (!prefersReducedMotion) {
       const pageShapes = Array.from(
@@ -87,6 +103,8 @@ export function usePixelMusicEffects() {
         ),
       ).map((el) => ({
         el,
+        top: 0,
+        bottom: 0,
         isCarousel: !!el.closest('.m3-carousel-bg-shapes'),
         pRot: el.closest('.m3-carousel-bg-shapes')
           ? 0.07 * (parseFloat(el.dataset.rot || '1') < 0 ? -1 : 1)
@@ -94,11 +112,16 @@ export function usePixelMusicEffects() {
         pYDir: parseFloat(el.dataset.parallaxY || '0.05') >= 0 ? 1 : -1,
       }))
 
-      const sectionMarks = Array.from(document.querySelectorAll<HTMLElement>('.section-shape-mark'))
-      const featureBadges = Array.from(document.querySelectorAll<HTMLElement>('.feature-shape-badge > .m3-shape-svg'))
-      const chipIcons = Array.from(
-        document.querySelectorAll<HTMLElement>('.chip-shape-icon, .m3-filter-chip .chip-shape'),
+      const sectionMarks: TrackedNode[] = Array.from(document.querySelectorAll<HTMLElement>('.section-shape-mark')).map(
+        (el) => ({ el, top: 0, bottom: 0 }),
       )
+      const featureBadges: TrackedNode[] = Array.from(
+        document.querySelectorAll<HTMLElement>('.feature-shape-badge > .m3-shape-svg'),
+      ).map((el) => ({ el, top: 0, bottom: 0 }))
+      const chipIcons: TrackedNode[] = Array.from(
+        document.querySelectorAll<HTMLElement>('.chip-shape-icon, .m3-filter-chip .chip-shape'),
+      ).map((el) => ({ el, top: 0, bottom: 0 }))
+
       const contactSection = document.getElementById('contact')
       const closingContainer = document.getElementById('closingOrganic')
       const closingTriangle = document.getElementById('closingTriangle')
@@ -106,6 +129,7 @@ export function usePixelMusicEffects() {
       const closingStar = document.getElementById('closingStar')
       const menuMorphPath = document.getElementById('menuToggleMorphPath')
       const menuToggleSvg = document.querySelector<HTMLElement>('.menu-toggle-shape')
+      const menuToggleBtn = document.getElementById('menuToggle')
 
       let metrics = {
         vh: window.innerHeight || 800,
@@ -114,6 +138,13 @@ export function usePixelMusicEffects() {
         startScroll: 0,
         endScroll: 200,
         targetTravelY: 300,
+        menuVisible: false,
+      }
+
+      const measureNode = (n: TrackedNode) => {
+        const top = getDocTop(n.el)
+        n.top = top
+        n.bottom = top + (n.el.offsetHeight || 120)
       }
 
       const measureLayout = () => {
@@ -133,21 +164,40 @@ export function usePixelMusicEffects() {
           startScroll = Math.max(0, contactTop - vh * 0.6)
           endScroll = Math.max(startScroll + 200, maxScroll - 10)
         }
-        metrics = { vh, vw, maxScroll, startScroll, endScroll, targetTravelY }
+
+        pageShapes.forEach(measureNode)
+        sectionMarks.forEach(measureNode)
+        featureBadges.forEach(measureNode)
+        chipIcons.forEach(measureNode)
+
+        metrics = {
+          vh,
+          vw,
+          maxScroll,
+          startScroll,
+          endScroll,
+          targetTravelY,
+          menuVisible: !!menuToggleBtn && menuToggleBtn.offsetWidth > 0,
+        }
       }
 
       let smoothScrollY = window.pageYOffset || window.scrollY || 0
       let smoothClosingT = 0
       let smoothTravelDistY = 0
+      let lastMorphProgress = -1
       let isTicking = false
       let rafId = 0
 
       const updateShapes = () => {
         const currentY = window.pageYOffset || window.scrollY || 0
-        smoothScrollY += (currentY - smoothScrollY) * 0.12
+        smoothScrollY += (currentY - smoothScrollY) * 0.16
+
+        const viewTop = smoothScrollY - 180
+        const viewBottom = smoothScrollY + metrics.vh + 180
 
         for (let i = 0; i < pageShapes.length; i++) {
           const item = pageShapes[i]
+          if (item.bottom < viewTop || item.top > viewBottom) continue
           const rot = (smoothScrollY * item.pRot) % 360
           const rawY = Math.sin(smoothScrollY * 0.0018) * 18 * item.pYDir
           if (item.isCarousel) {
@@ -163,46 +213,55 @@ export function usePixelMusicEffects() {
         }
 
         for (let i = 0; i < sectionMarks.length; i++) {
+          const n = sectionMarks[i]
+          if (n.bottom < viewTop || n.top > viewBottom) continue
           const dir = i % 2 === 0 ? 1 : -1
-          sectionMarks[i].style.transform = 'rotate(' + ((smoothScrollY * 0.16 * dir) % 360).toFixed(1) + 'deg)'
+          n.el.style.transform = 'rotate(' + ((smoothScrollY * 0.16 * dir) % 360).toFixed(1) + 'deg)'
         }
 
         for (let i = 0; i < featureBadges.length; i++) {
+          const n = featureBadges[i]
+          if (n.bottom < viewTop || n.top > viewBottom) continue
           const dir = i % 2 === 0 ? 1 : -1
-          featureBadges[i].style.transform = 'rotate(' + ((smoothScrollY * 0.14 * dir) % 360).toFixed(1) + 'deg)'
+          n.el.style.transform = 'rotate(' + ((smoothScrollY * 0.14 * dir) % 360).toFixed(1) + 'deg)'
         }
 
         for (let i = 0; i < chipIcons.length; i++) {
+          const n = chipIcons[i]
+          if (n.bottom < viewTop || n.top > viewBottom) continue
           const dir = i % 2 === 0 ? 1 : -1
-          chipIcons[i].style.transform = 'rotate(' + ((smoothScrollY * 0.12 * dir) % 360).toFixed(1) + 'deg)'
+          n.el.style.transform = 'rotate(' + ((smoothScrollY * 0.12 * dir) % 360).toFixed(1) + 'deg)'
         }
 
-        if (menuMorphPath) {
+        if (metrics.menuVisible && menuMorphPath) {
           const scrollProgress = Math.min(1, Math.max(0, smoothScrollY / metrics.maxScroll))
-          const scaled = scrollProgress * (MORPH_SHAPES.length - 1)
-          const idxA = Math.floor(scaled)
-          const idxB = Math.min(MORPH_SHAPES.length - 1, idxA + 1)
-          const blend = scaled - idxA
-          const shapeA = MORPH_SHAPES[idxA]
-          const shapeB = MORPH_SHAPES[idxB]
-          const currentCoords = new Array(shapeA.length)
-          for (let i = 0; i < shapeA.length; i++) {
-            currentCoords[i] = shapeA[i] + (shapeB[i] - shapeA[i]) * blend
+          if (Math.abs(scrollProgress - lastMorphProgress) > 0.0025) {
+            lastMorphProgress = scrollProgress
+            const scaled = scrollProgress * (MORPH_SHAPES.length - 1)
+            const idxA = Math.floor(scaled)
+            const idxB = Math.min(MORPH_SHAPES.length - 1, idxA + 1)
+            const blend = scaled - idxA
+            const shapeA = MORPH_SHAPES[idxA]
+            const shapeB = MORPH_SHAPES[idxB]
+            const currentCoords = new Array(shapeA.length)
+            for (let i = 0; i < shapeA.length; i++) {
+              currentCoords[i] = shapeA[i] + (shapeB[i] - shapeA[i]) * blend
+            }
+            menuMorphPath.setAttribute('d', getMorphSvgPath(currentCoords))
           }
-          menuMorphPath.setAttribute('d', getMorphSvgPath(currentCoords))
           if (menuToggleSvg) {
             menuToggleSvg.style.transform = 'rotate(' + ((smoothScrollY * 0.12) % 360).toFixed(1) + 'deg)'
           }
         }
 
         let closingDelta = 0
-        if (closingCookie && closingTriangle && closingStar) {
+        if (closingCookie && closingTriangle && closingStar && smoothScrollY + metrics.vh >= metrics.startScroll - 200) {
           if (!smoothTravelDistY) smoothTravelDistY = metrics.targetTravelY
-          smoothTravelDistY += (metrics.targetTravelY - smoothTravelDistY) * 0.16
+          smoothTravelDistY += (metrics.targetTravelY - smoothTravelDistY) * 0.18
 
           const rawT = (smoothScrollY - metrics.startScroll) / Math.max(1, metrics.endScroll - metrics.startScroll)
           const targetT = Math.max(0, Math.min(1, rawT))
-          smoothClosingT += (targetT - smoothClosingT) * 0.16
+          smoothClosingT += (targetT - smoothClosingT) * 0.18
           closingDelta = Math.abs(targetT - smoothClosingT)
           const t = smoothClosingT
 
@@ -251,7 +310,7 @@ export function usePixelMusicEffects() {
           closingStar.style.opacity = easeU.toFixed(3)
         }
 
-        if (Math.abs(currentY - smoothScrollY) > 0.35 || closingDelta > 0.002) {
+        if (Math.abs(currentY - smoothScrollY) > 0.5 || closingDelta > 0.003) {
           rafId = requestAnimationFrame(updateShapes)
         } else {
           isTicking = false
@@ -271,30 +330,27 @@ export function usePixelMusicEffects() {
         resizeTimer = setTimeout(() => {
           measureLayout()
           requestShapeUpdate()
-        }, 120)
+        }, 160)
       }
 
       window.addEventListener('scroll', requestShapeUpdate, { passive: true })
       window.addEventListener('resize', onResize, { passive: true })
 
-      let ro: ResizeObserver | undefined
-      if ('ResizeObserver' in window) {
-        ro = new ResizeObserver(() => {
-          measureLayout()
-          requestShapeUpdate()
-        })
-        ro.observe(document.body)
-      }
+      // Re-measure once after images/fonts settle instead of a continuous body ResizeObserver
+      const settleTimer = setTimeout(() => {
+        measureLayout()
+        requestShapeUpdate()
+      }, 600)
 
       measureLayout()
       updateShapes()
 
       cleanups.push(() => {
         cancelAnimationFrame(rafId)
+        clearTimeout(settleTimer)
         if (resizeTimer) clearTimeout(resizeTimer)
         window.removeEventListener('scroll', requestShapeUpdate)
         window.removeEventListener('resize', onResize)
-        ro?.disconnect()
       })
     }
 
@@ -314,19 +370,21 @@ export function usePixelMusicEffects() {
         details.style.overflow = 'hidden'
 
         if (isClosing || !details.open) {
-          details.style.height = `${details.offsetHeight}px`
+          const startHeight = `${details.offsetHeight}px`
+          details.style.height = startHeight
           details.open = true
+          content.style.opacity = '0'
 
           window.requestAnimationFrame(() => {
             isExpanding = true
-            const startHeight = `${details.offsetHeight}px`
             const endHeight = `${summary.offsetHeight + content.offsetHeight}px`
+            content.style.opacity = '1'
 
             if (animation) animation.cancel()
 
             animation = details.animate({ height: [startHeight, endHeight] }, {
-              duration: 300,
-              easing: 'cubic-bezier(0.2, 0, 0, 1)',
+              duration: 280,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             })
 
             animation.onfinish = () => {
@@ -342,12 +400,13 @@ export function usePixelMusicEffects() {
           isClosing = true
           const startHeight = `${details.offsetHeight}px`
           const endHeight = `${summary.offsetHeight}px`
+          content.style.opacity = '0'
 
           if (animation) animation.cancel()
 
           animation = details.animate({ height: [startHeight, endHeight] }, {
-            duration: 260,
-            easing: 'cubic-bezier(0.2, 0, 0, 1)',
+            duration: 220,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
           })
 
           animation.onfinish = () => {
@@ -355,6 +414,7 @@ export function usePixelMusicEffects() {
             isClosing = false
             details.style.height = ''
             details.style.overflow = ''
+            content.style.opacity = ''
           }
           animation.oncancel = () => {
             isClosing = false

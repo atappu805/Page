@@ -528,15 +528,15 @@ function RibbonGlowBackground({ isDark }: { isDark: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+      className="ribbon-bg-layer pointer-events-none fixed left-0 right-0 top-0 z-0 overflow-hidden"
       style={{ opacity: isDark ? 0.55 : 0.45 }}
     >
       <RibbonGlow
         background={isDark ? '#191311' : '#faf5ef'}
         color1={isDark ? '#c46b45' : '#d68b67'}
         color2={isDark ? '#f3b79b' : '#f2c4aa'}
-        speed={40}
-        hover={85}
+        speed={35}
+        hover={75}
         style={{
           minWidth: 0,
           minHeight: 0,
@@ -551,8 +551,10 @@ function RibbonGlowBackground({ isDark }: { isDark: boolean }) {
 function ShowcaseSection() {
   const [filter, setFilter] = useState<GalleryFilter>('all')
   const [activeIndex, setActiveIndex] = useState(0)
+  const activeIndexRef = useRef(0)
   const viewportRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
+  const shapesRef = useRef<Array<{ el: HTMLElement; maxShiftX: number; maxRot: number }>>([])
   const dragState = useRef({ isDown: false, isDragging: false, startX: 0, scrollStart: 0 })
 
   const visibleShots = filter === 'all' ? SCREENSHOTS : SCREENSHOTS.filter((s) => s.category === filter)
@@ -578,18 +580,23 @@ function ShowcaseSection() {
     const viewportCenter = viewport.scrollLeft + viewport.offsetWidth / 2
     let closestIndex = 0
     let minDist = Infinity
-    cards.forEach((card, i) => {
+    for (let i = 0; i < cards.length; i++) {
+      const card = cards[i]
       const center = card.offsetLeft + card.offsetWidth / 2
       const dist = Math.abs(viewportCenter - center)
       if (dist < minDist) {
         minDist = dist
         closestIndex = i
       }
-    })
-    setActiveIndex(closestIndex)
+    }
+    if (closestIndex !== activeIndexRef.current) {
+      activeIndexRef.current = closestIndex
+      setActiveIndex(closestIndex)
+    }
   }, [])
 
   useEffect(() => {
+    activeIndexRef.current = 0
     setActiveIndex(0)
     viewportRef.current?.scrollTo({ left: 0, behavior: 'smooth' })
   }, [filter])
@@ -598,6 +605,14 @@ function ShowcaseSection() {
     const viewport = viewportRef.current
     if (!viewport) return
 
+    shapesRef.current = Array.from(
+      document.querySelectorAll<HTMLElement>('.m3-carousel-bg-shapes .m3-reactive-shape'),
+    ).map((el) => ({
+      el,
+      maxShiftX: parseFloat(el.dataset.shiftX || '50'),
+      maxRot: parseFloat(el.dataset.rot || '140'),
+    }))
+
     let ticking = false
     const onScroll = () => {
       if (ticking) return
@@ -605,13 +620,12 @@ function ShowcaseSection() {
       requestAnimationFrame(() => {
         const maxScroll = Math.max(1, viewport.scrollWidth - viewport.clientWidth)
         const progress = Math.max(0, Math.min(1, viewport.scrollLeft / maxScroll))
-        const shapes = document.querySelectorAll<HTMLElement>('.m3-carousel-bg-shapes .m3-reactive-shape')
-        shapes.forEach((shape) => {
-          const maxShiftX = parseFloat(shape.dataset.shiftX || '50')
-          const maxRot = parseFloat(shape.dataset.rot || '140')
-          shape.style.setProperty('--cx', ((progress - 0.5) * 2 * maxShiftX).toFixed(1) + 'px')
-          shape.style.setProperty('--cr', (progress * maxRot).toFixed(1) + 'deg')
-        })
+        const shapes = shapesRef.current
+        for (let i = 0; i < shapes.length; i++) {
+          const s = shapes[i]
+          s.el.style.setProperty('--cx', ((progress - 0.5) * 2 * s.maxShiftX).toFixed(1) + 'px')
+          s.el.style.setProperty('--cr', (progress * s.maxRot).toFixed(1) + 'deg')
+        }
         updateActiveCard()
         ticking = false
       })

@@ -1,2 +1,100 @@
 @tailwind components;
 @tailwind utilities;
+
+/* Fixed full-viewport WebGL background sized to 100lvh so mobile URL bar
+   collapse/expand never exposes a bottom gap or triggers FBO reallocation */
+.ribbon-bg-layer {
+  height: 100vh;
+  height: 100lvh;
+  min-height: 100vh;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  contain: strict;
+}
+
+/* Keep main content and footer above closing decorative shapes so the
+   scaling cookie glides behind the Policies card instead of over its text */
+main,
+footer {
+  position: relative;
+  z-index: 2;
+}
+
+.closing-organic {
+  z-index: 1 !important;
+}
+
+/* Remove fixed full-screen SVG feTurbulence noise over WebGL2 to prevent
+   per-frame mobile GPU overdraw and scroll jank */
+body::before {
+  display: none !important;
+}
+
+/* Disable content-visibility: auto on sections so mobile scroll never
+   stutters, drops rounded corners, or fires ResizeObserver height jumps */
+#features,
+#download,
+#trust,
+#faq,
+#support,
+#contact,
+#legal {
+  content-visibility: visible !important;
+  contain-intrinsic-size: auto !important;
+}
+
+/* Let RibbonGlow flow seamlessly behind the Policies section without a dark
+   rectangular box peeking out behind the rounded .legal-card corners */
+.legal-section {
+  background-color: transparent !important;
+}
+
+/* Avoid promoting dozens of small icons to separate GPU layers on mobile */
+.chip-shape-icon,
+.section-shape-mark,
+.feature-shape-badge > .m3-shape-svg,
+.tab-btn {
+  will-change: auto;
+}
+
+/* Smoother GPU-composited scroll reveals */
+html.reveal-ready .reveal-item {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 0.42s var(--reveal-delay, 0ms) cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.46s var(--reveal-delay, 0ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.reveal-ready .reveal-item.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Smooth FAQ accordion without margin-jump jank */
+.faq details {
+  margin: 8px 0 !important;
+  transition:
+    background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.faq details[open] {
+  margin: 8px 0 !important;
+}
+
+.faq-content {
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth navbar & mobile drawer transitions */
+.mobile-nav {
+  transform: translate3d(0, -8px, 0) scale(0.98);
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mobile-nav.open {
+  transform: translate3d(0, 0, 0) scale(1);
+}
