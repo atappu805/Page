@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import RibbonGlow from './components/originkit/ui/ribbon-glow'
+import { ElasticGallery } from './components/ui/elastic-gallery'
 import { usePixelMusicEffects } from './hooks/usePixelMusicEffects'
 
 type EditionKey = 'release' | 'offline' | 'test'
 type PolicyTab = 'ytm-policy' | 'privacy' | 'terms'
-type GalleryFilter = 'all' | 'listening' | 'library' | 'customization'
+type GalleryFilter = 'featured' | 'listening' | 'library' | 'customization'
 
 interface ReleaseAsset {
   name: string
@@ -93,8 +94,22 @@ const EDITION_CONFIG: Record<
   },
 }
 
+const FEATURED_TITLES = new Set([
+  'Now Playing',
+  'Synchronized Lyrics',
+  'PixelJam Live Room',
+  'Equalizer & Audio FX',
+  'Themes & AMOLED Black',
+])
+
+const CATEGORY_LABELS: Record<Exclude<GalleryFilter, 'featured'>, string> = {
+  listening: 'Listening & Social',
+  library: 'Library & Discovery',
+  customization: 'Customization & Tools',
+}
+
 const SCREENSHOTS: Array<{
-  category: Exclude<GalleryFilter, 'all'>
+  category: Exclude<GalleryFilter, 'featured'>
   title: string
   src: string
   alt: string
@@ -555,108 +570,20 @@ function RibbonGlowBackground({ isDark }: { isDark: boolean }) {
 }
 
 function ShowcaseSection() {
-  const [filter, setFilter] = useState<GalleryFilter>('all')
-  const [activeIndex, setActiveIndex] = useState(0)
-  const activeIndexRef = useRef(0)
-  const viewportRef = useRef<HTMLDivElement>(null)
-  const trackRef = useRef<HTMLDivElement>(null)
-  const shapesRef = useRef<Array<{ el: HTMLElement; maxShiftX: number; maxRot: number }>>([])
-  const dragState = useRef({ isDown: false, isDragging: false, startX: 0, scrollStart: 0 })
+  const [filter, setFilter] = useState<GalleryFilter>('featured')
 
-  const visibleShots = filter === 'all' ? SCREENSHOTS : SCREENSHOTS.filter((s) => s.category === filter)
+  const visibleShots =
+    filter === 'featured'
+      ? SCREENSHOTS.filter((s) => FEATURED_TITLES.has(s.title))
+      : SCREENSHOTS.filter((s) => s.category === filter)
 
-  const scrollToCardIndex = useCallback((index: number) => {
-    const viewport = viewportRef.current
-    const track = trackRef.current
-    if (!viewport || !track) return
-    const cards = Array.from(track.querySelectorAll<HTMLElement>('.m3-carousel-item'))
-    if (!cards.length) return
-    const clamped = Math.max(0, Math.min(cards.length - 1, index))
-    const card = cards[clamped]
-    const targetScroll = card.offsetLeft - (viewport.offsetWidth - card.offsetWidth) / 2
-    viewport.scrollTo({ left: Math.max(0, targetScroll), behavior: 'smooth' })
-  }, [])
-
-  const updateActiveCard = useCallback(() => {
-    const viewport = viewportRef.current
-    const track = trackRef.current
-    if (!viewport || !track) return
-    const cards = Array.from(track.querySelectorAll<HTMLElement>('.m3-carousel-item'))
-    if (!cards.length) return
-    const viewportCenter = viewport.scrollLeft + viewport.offsetWidth / 2
-    let closestIndex = 0
-    let minDist = Infinity
-    for (let i = 0; i < cards.length; i++) {
-      const card = cards[i]
-      const center = card.offsetLeft + card.offsetWidth / 2
-      const dist = Math.abs(viewportCenter - center)
-      if (dist < minDist) {
-        minDist = dist
-        closestIndex = i
-      }
-    }
-    if (closestIndex !== activeIndexRef.current) {
-      activeIndexRef.current = closestIndex
-      setActiveIndex(closestIndex)
-    }
-  }, [])
-
-  useEffect(() => {
-    activeIndexRef.current = 0
-    setActiveIndex(0)
-    viewportRef.current?.scrollTo({ left: 0, behavior: 'smooth' })
-  }, [filter])
-
-  useEffect(() => {
-    const viewport = viewportRef.current
-    if (!viewport) return
-
-    shapesRef.current = Array.from(
-      document.querySelectorAll<HTMLElement>('.m3-carousel-bg-shapes .m3-reactive-shape'),
-    ).map((el) => ({
-      el,
-      maxShiftX: parseFloat(el.dataset.shiftX || '50'),
-      maxRot: parseFloat(el.dataset.rot || '140'),
-    }))
-
-    let ticking = false
-    const onScroll = () => {
-      if (ticking) return
-      ticking = true
-      requestAnimationFrame(() => {
-        const maxScroll = Math.max(1, viewport.scrollWidth - viewport.clientWidth)
-        const progress = Math.max(0, Math.min(1, viewport.scrollLeft / maxScroll))
-        const shapes = shapesRef.current
-        for (let i = 0; i < shapes.length; i++) {
-          const s = shapes[i]
-          s.el.style.setProperty('--cx', ((progress - 0.5) * 2 * s.maxShiftX).toFixed(1) + 'px')
-          s.el.style.setProperty('--cr', (progress * s.maxRot).toFixed(1) + 'deg')
-        }
-        updateActiveCard()
-        ticking = false
-      })
-    }
-
-    const onMouseUp = () => {
-      if (dragState.current.isDown) {
-        dragState.current.isDown = false
-        updateActiveCard()
-      }
-    }
-
-    viewport.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('mouseup', onMouseUp)
-    window.addEventListener('resize', updateActiveCard, { passive: true })
-    return () => {
-      viewport.removeEventListener('scroll', onScroll)
-      window.removeEventListener('mouseup', onMouseUp)
-      window.removeEventListener('resize', updateActiveCard)
-    }
-  }, [updateActiveCard])
-
-  const numStr = (activeIndex + 1 < 10 ? '0' : '') + (activeIndex + 1)
-  const totalStr = (visibleShots.length < 10 ? '0' : '') + visibleShots.length
-  const currentTitle = visibleShots[activeIndex]?.title || ''
+  const galleryItems = visibleShots.map((shot, idx) => ({
+    id: (idx + 1 < 10 ? '0' : '') + (idx + 1),
+    title: shot.title,
+    category: CATEGORY_LABELS[shot.category],
+    src: shot.src,
+    alt: shot.alt,
+  }))
 
   return (
     <section id="showcase" className="showcase-container m3-carousel-section" aria-labelledby="showcase-title">
@@ -678,13 +605,13 @@ function ShowcaseSection() {
             <span className="section-shape-mark mark-cookie" aria-hidden="true"><CookieSvg /></span>
             Designed for Android
           </h2>
-          <p>Real screenshots from the current build.</p>
+          <p>Tap or hover any screen to expand · tap again for full view.</p>
         </div>
 
         <div className="m3-filter-bar" role="tablist" aria-label="Showcase categories">
           {(
             [
-              { id: 'all', label: 'All (18)', Icon: CookieSvg },
+              { id: 'featured', label: 'Featured (5)', Icon: CookieSvg },
               { id: 'listening', label: 'Listening & Social', Icon: StarSvg },
               { id: 'library', label: 'Library & Discovery', Icon: SquircleSvg },
               { id: 'customization', label: 'Customization & Tools', Icon: TriangleSvg },
@@ -705,115 +632,7 @@ function ShowcaseSection() {
         </div>
       </div>
 
-      <div
-        ref={viewportRef}
-        className="m3-carousel-viewport"
-        id="carouselViewport"
-        tabIndex={0}
-        role="region"
-        aria-label="PixelMusic App Screenshots"
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowLeft') {
-            e.preventDefault()
-            scrollToCardIndex(activeIndex - 1)
-          } else if (e.key === 'ArrowRight') {
-            e.preventDefault()
-            scrollToCardIndex(activeIndex + 1)
-          }
-        }}
-        onMouseDown={(e) => {
-          const vp = viewportRef.current
-          if (!vp) return
-          dragState.current = {
-            isDown: true,
-            isDragging: false,
-            startX: e.pageX - vp.offsetLeft,
-            scrollStart: vp.scrollLeft,
-          }
-        }}
-        onMouseMove={(e) => {
-          const vp = viewportRef.current
-          if (!vp || !dragState.current.isDown) return
-          e.preventDefault()
-          const x = e.pageX - vp.offsetLeft
-          const walk = (x - dragState.current.startX) * 1.4
-          if (Math.abs(walk) > 6) dragState.current.isDragging = true
-          vp.scrollLeft = dragState.current.scrollStart - walk
-        }}
-      >
-        <div ref={trackRef} className="m3-carousel-track" id="carouselTrack">
-          {visibleShots.map((shot, idx) => (
-            <div
-              key={shot.src + shot.title}
-              className={`m3-carousel-item${idx === activeIndex ? ' is-active-card' : ''}`}
-              onClick={() => {
-                if (!dragState.current.isDragging) scrollToCardIndex(idx)
-              }}
-            >
-              <img
-                src={shot.src}
-                alt={shot.alt}
-                width={1080}
-                height={2400}
-                loading="lazy"
-                onError={(e) => {
-                  const parent = e.currentTarget.closest('.m3-carousel-item') as HTMLElement | null
-                  if (parent) parent.style.display = 'none'
-                }}
-              />
-              <div className="device-caption">{shot.title}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="m3-carousel-footer">
-        <div className="m3-carousel-status" aria-live="polite">
-          <span className="m3-status-badge" id="carouselCounterText">{numStr} / {totalStr}</span>
-          <span className="m3-status-title" id="carouselCurrentTitle">{currentTitle}</span>
-        </div>
-
-        <div className="m3-carousel-dots" id="carouselDots" role="tablist" aria-label="Screenshot navigation dots">
-          {visibleShots.map((shot, i) => (
-            <button
-              key={shot.title}
-              type="button"
-              className={`m3-dot${i === activeIndex ? ' active' : ''}`}
-              role="tab"
-              aria-label={`Screen ${i + 1} of ${visibleShots.length}: ${shot.title}`}
-              aria-selected={i === activeIndex}
-              onClick={() => scrollToCardIndex(i)}
-            />
-          ))}
-        </div>
-
-        <div className="m3-carousel-nav-buttons">
-          <button
-            type="button"
-            className="m3-carousel-fab prev-fab"
-            id="carouselPrevBtn"
-            aria-label="Previous screenshot"
-            title="Previous screen"
-            onClick={() => scrollToCardIndex(activeIndex - 1)}
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className="m3-carousel-fab next-fab"
-            id="carouselNextBtn"
-            aria-label="Next screenshot"
-            title="Next screen"
-            onClick={() => scrollToCardIndex(activeIndex + 1)}
-          >
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z" />
-            </svg>
-          </button>
-        </div>
-      </div>
+      <ElasticGallery key={filter} items={galleryItems} initialActiveId="01" />
     </section>
   )
 }
