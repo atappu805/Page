@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import RibbonGlow from './components/originkit/ui/ribbon-glow'
-import { EnergyShaderLoader } from './components/EnergyShaderLoader'
 import { usePixelMusicEffects } from './hooks/usePixelMusicEffects'
 
 type EditionKey = 'release' | 'offline' | 'test'
@@ -1756,7 +1755,6 @@ export default function App() {
 
   return (
     <>
-      <EnergyShaderLoader isDark={isDark} />
       <div className="pm-scrub-bar" aria-hidden="true">
         <div className="pm-scrub-fill" id="pmScrubFill" />
       </div>

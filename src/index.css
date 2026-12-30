@@ -7,84 +7,6 @@
   --pm-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
-/* ==================== PIXELMUSIC ENERGY SHADER LOADER ==================== */
-.pm-loader {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--dp-color-ground);
-  opacity: 1;
-  transform: scale(1);
-  transition:
-    opacity 420ms var(--pm-ease-out),
-    transform 420ms var(--pm-ease-out);
-  will-change: opacity, transform;
-}
-
-.pm-loader.is-exiting {
-  opacity: 0;
-  transform: scale(1.03);
-  pointer-events: none;
-}
-
-.pm-loader-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.pm-energy-canvas {
-  width: 210px;
-  height: 210px;
-  display: block;
-}
-
-.pm-energy-fallback {
-  width: 112px;
-  height: 112px;
-  margin: 44px 0;
-  border-radius: 30px;
-  background: linear-gradient(135deg, #ffbe80 0%, #ff853d 55%, #c9582e 100%);
-  box-shadow: 0 0 48px rgba(240, 126, 62, 0.55);
-  animation: pmEnergyPulse 2.4s var(--pm-ease-in-out) infinite;
-}
-
-@keyframes pmEnergyPulse {
-  0%, 100% { transform: rotate(38deg) scale(0.96); }
-  50% { transform: rotate(52deg) scale(1.04); }
-}
-
-.pm-loader-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: -8px;
-}
-
-.pm-loader-icon {
-  border-radius: 9px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
-}
-
-.pm-loader-name {
-  font-family: var(--dp-typography-display);
-  font-size: 1.3rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--dp-color-ink);
-}
-
-.pm-loader-sub {
-  font-size: 0.82rem;
-  color: var(--dp-color-ink-muted);
-  letter-spacing: 0.01em;
-  margin: 0;
-}
-
 /* Signature PixelMusic 4-bar equalizer pulse */
 .pm-eq-bars {
   display: inline-flex;
@@ -429,12 +351,7 @@ html[data-theme="dark"] .mobile-nav {
 
 /* ==================== REDUCED MOTION ==================== */
 @media (prefers-reduced-motion: reduce) {
-  .pm-loader {
-    transition: opacity 200ms ease;
-    transform: none !important;
-  }
   .pm-eq-bars span,
-  .pm-energy-fallback,
   .tab-pane.active .legal-card {
     animation: none !important;
   }
