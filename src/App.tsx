@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import RibbonGlow from './components/originkit/ui/ribbon-glow'
+import { M3MorphShape, M3_DEFAULT_SEQUENCE } from './components/M3MorphShape'
 import { usePixelMusicEffects } from './hooks/usePixelMusicEffects'
 
 type EditionKey = 'release' | 'offline' | 'test'
@@ -400,6 +401,9 @@ function Navbar({
                 title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
                 onClick={onToggleTheme}
               >
+                <span className="theme-toggle-shape" aria-hidden="true">
+                  <M3MorphShape shape={isDark ? 'cookie4' : 'circle'} rotateOnMorph />
+                </span>
                 <svg className="theme-icon icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z" />
                 </svg>
@@ -451,15 +455,28 @@ function Navbar({
 }
 
 function HeroSection({ onSelectEdition }: { onSelectEdition: (ed: EditionKey) => void }) {
+  const [morphStep, setMorphStep] = useState(0)
+
   return (
     <div className="hero-grid">
       <section className="hero" aria-labelledby="hero-title">
-        <div className="pm-identity-pill">
-          <span className="pm-eq-bars" aria-hidden="true">
-            <span /><span /><span /><span />
+        <button
+          type="button"
+          className="pm-identity-pill"
+          onClick={() => setMorphStep((n) => n + 1)}
+          title="Tap to morph Material 3 Expressive shape"
+        >
+          <span className="pm-pill-morph" aria-hidden="true">
+            <M3MorphShape
+              sequence={M3_DEFAULT_SEQUENCE}
+              intervalMs={2100}
+              rotateOnMorph
+              stepTrigger={morphStep}
+              size={18}
+            />
           </span>
           <span>Built for PixelMusic · Material 3 Expressive</span>
-        </div>
+        </button>
         <h1 id="hero-title">
           Pure Sound. Clean Aesthetics.<br />Your Music, Everywhere.
         </h1>
