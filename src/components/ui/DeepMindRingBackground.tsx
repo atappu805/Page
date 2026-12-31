@@ -102,8 +102,8 @@ export function DeepMindRingBackground({ isDark }: { isDark: boolean }) {
           className="absolute inset-0 h-full w-full"
           style={{
             background: isDark
-              ? 'radial-gradient(circle at 50% 52%, rgba(25,19,17,0) 24%, rgba(176,122,98,0.22) 32%, rgba(124,78,58,0.14) 40%, rgba(72,44,34,0.08) 54%, rgba(25,19,17,0) 70%)'
-              : 'radial-gradient(circle at 50% 52%, rgba(250,245,239,0) 24%, rgba(176,122,98,0.22) 32%, rgba(216,178,156,0.16) 40%, rgba(248,216,196,0.10) 54%, rgba(250,245,239,0) 70%)',
+              ? 'radial-gradient(circle at 50% 52%, rgba(25,19,17,0) 22%, rgba(196,138,110,0.38) 31%, rgba(140,86,62,0.24) 41%, rgba(82,50,38,0.12) 55%, rgba(25,19,17,0) 72%)'
+              : 'radial-gradient(circle at 50% 52%, rgba(250,245,239,0) 22%, rgba(180,106,73,0.34) 31%, rgba(216,158,128,0.24) 41%, rgba(248,216,196,0.14) 55%, rgba(250,245,239,0) 72%)',
           }}
         />
       )}

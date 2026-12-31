@@ -583,7 +583,7 @@ function ShowcaseSection() {
         </div>
       </div>
 
-      <ElasticGallery key={filter} items={galleryItems} initialActiveId="01" />
+      <ElasticGallery items={galleryItems} initialActiveId="01" />
     </section>
   )
 }
