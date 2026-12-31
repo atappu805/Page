@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
-import RibbonGlow from './components/originkit/ui/ribbon-glow'
+import { DeepMindRingBackground } from './components/ui/DeepMindRingBackground'
 import { ElasticGallery } from './components/ui/elastic-gallery'
 import { usePixelMusicEffects } from './hooks/usePixelMusicEffects'
 
@@ -518,30 +518,6 @@ function HeroSection({ onSelectEdition }: { onSelectEdition: (ed: EditionKey) =>
           <div className="stage-card"><img src="./IMG_20261009_231452.jpg" alt="Appearance settings with AMOLED black" width={1080} height={2400} decoding="async" /></div>
         </div>
       </div>
-    </div>
-  )
-}
-
-function RibbonGlowBackground({ isDark }: { isDark: boolean }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="ribbon-bg-layer pointer-events-none fixed left-0 right-0 top-0 z-0 overflow-hidden"
-      style={{ opacity: isDark ? 0.55 : 0.45 }}
-    >
-      <RibbonGlow
-        background={isDark ? '#191311' : '#faf5ef'}
-        color1={isDark ? '#c46b45' : '#d68b67'}
-        color2={isDark ? '#f3b79b' : '#f2c4aa'}
-        speed={35}
-        hover={75}
-        style={{
-          minWidth: 0,
-          minHeight: 0,
-          width: '100%',
-          height: '100%',
-        }}
-      />
     </div>
   )
 }
@@ -1584,7 +1560,7 @@ export default function App() {
       <div className="pm-scrub-bar" aria-hidden="true">
         <div className="pm-scrub-fill" id="pmScrubFill" />
       </div>
-      <RibbonGlowBackground isDark={isDark} />
+      <DeepMindRingBackground isDark={isDark} />
       <a className="skip-link" href="#main">Skip to content</a>
 
       <Navbar isDark={isDark} onToggleTheme={() => applyTheme(!isDark, true)} />

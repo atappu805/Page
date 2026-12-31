@@ -46,6 +46,20 @@
   contain: strict;
 }
 
+.ribbon-bg-layer .ion-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.ribbon-bg-layer .ion-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 /* Keep main content and footer above closing decorative shapes so the
    scaling cookie glides behind the Policies card instead of over its text */
 main,
