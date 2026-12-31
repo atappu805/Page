@@ -1,2 +1,604 @@
 // @abc-canvas: gemini-ion-style-1
-var Ia=Object.defineProperty,ka=(r,e,t)=>e in r?Ia(r,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):r[e]=t,f=(r,e,t)=>ka(r,typeof e!="symbol"?e+"":e,t);const _a=/^#(?:[\da-f]{3}){1,2}$/i,gi=/^\d{4}-\d\d-\d\d$/,Ba=/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;function pi(r){if(typeof r!="string")return null;const e=r.trim();if(!e)return null;const t=Date.parse(gi.test(e)?`${e}T00:00`:e);return Number.isNaN(t)?null:t}function Ua(r){if(typeof r!="string")return null;const e=Ba.exec(r.trim());return e?+e[1]*3600+ +e[2]*60+ +(e[3]??0):null}function vi(r){if(typeof r!="string")return null;const e=r.trim();if(!e)return null;try{const{protocol:t}=new URL(e,"https://relative.invalid");return/^(?:https?|blob):$/.test(t)?e:null}catch{return null}}function Oa(r,e){var t;const i=typeof e=="string"?e.trim():"";switch(r.type){case"string":case"text":case"richtext":return i||null;case"number":case"integer":{if(typeof e!="number"||!Number.isFinite(e))return null;const s=r.type==="integer"?Math.round(e):e;return Math.min(r.max??1/0,Math.max(r.min??-1/0,s))}case"boolean":return typeof e=="boolean"?e:null;case"color":return _a.test(i)?i:null;case"choice":return(t=r.choices.find(([s])=>s===e))==null?void 0:t[0];case"multichoice":{if(!Array.isArray(e))return null;const s=r.choices.map(([n])=>n).filter(n=>e.includes(n));return s.length?s:null}case"date":return gi.test(i)&&pi(i)!==null?i:null;case"time":return Ua(i)!==null?i:null;case"datetime":return pi(i)!==null?i:null;case"url":case"file":case"document":case"page":return vi(e);case"image":case"media":{const s=vi(e?.url);return s?{...e,url:s}:null}}}function Wa(r,e){const t=e&&typeof e=="object"?e:{},i={};for(const[s,n]of Object.entries(r)){const u=Oa(n,t[s])??n.default??(n.type==="boolean"?!1:n.type==="multichoice"?[]:null);i[s]=n.transform?n.transform(u):u}return i}const Na=Object.freeze({current:void 0,subscribe:()=>()=>{}});function za(r){const e=r.config;return{...r,mount(t){return r.mount({...t,colorMode:t.colorMode==="dark"?"dark":"light",reducedMotion:!!t.reducedMotion,lowPower:!!t.lowPower,priority:!!t.priority,hasPoster:!!t.hasPoster,channel:t.channel??(()=>Na),emit:t.emit??(()=>{}),config:e?Wa(e,t.config):t.config})}}}const Ga=[["full","Spark + Gemini + Name"],["brand","Spark + Gemini"],["none","None"]],Xa=[["follow","Follow shape"],["center","Stay centered"]];function Ha(r){return{lockup:{type:"choice",label:"Lockup",description:r,choices:Ga,default:"full",group:"Lockup"},lockup_position:{type:"choice",label:"Lockup Position",description:"Centers the lockup inside the repositioned shape (without scaling with zoom) or keeps it pinned to the center of the canvas.",choices:Xa,default:"follow",group:"Lockup"},position_x:{type:"integer",label:"Position X (%)",description:"Horizontal offset of the shape as a percentage of canvas width (-50 left to 50 right).",default:0,min:-50,max:50,step:1,group:"Framing"},position_y:{type:"integer",label:"Position Y (%)",description:"Vertical offset of the shape as a percentage of canvas height (-50 up to 50 down).",default:0,min:-50,max:50,step:1,group:"Framing"},zoom:{type:"integer",label:"Zoom (%)",description:"Scale of the shape relative to default framing (50 to 200%). Does not scale the lockup.",default:100,min:50,max:200,step:1,group:"Framing"}}}function $a(r){const e=typeof r=="string"?r.trim():"";return e.length>0?e:null}function Va(){return{...Ha("Overlay rendered above the animated rings: full lockup (Spark + Gemini + model name), brand only (Spark + Gemini), or hidden."),model_name:{type:"string",label:"Model Name",description:'Optional label appended after "Gemini" when Lockup is Spark + Gemini + Name. Leave blank to display only "Gemini".',group:"Lockup"}}}function qa(r,e){return[{style:e,name:$a(r.model_name)}]}function Za(r,e){if(e==="none")return null;if(e==="brand")return"Gemini";const t=new Set,i=[];for(const s of r){const n=s.name?`Gemini ${s.name}`:"Gemini";t.has(n)||(t.add(n),i.push(n))}return i.join(", ")||"Gemini"}const me=4,vt=10,it=64,ht=24,Ya=[.8,.8,.8],xi=1,Ti=((1.5-1)/(1.5+1))**2,Ht=[0,-82.042145,-11.037237],wt=[100,25],Ka=2,ja=.25,Qa=.5;function bi(r,e,t){return r+(e-r)*t}function $t(r,e,t){const i=Math.min(Math.max((t-r)/Math.max(e-r,1e-6),0),1);return i*i*(3-2*i)}function Qe(r){const e=Math.sin(r*127.1+311.7)*43758.5453;return e-Math.floor(e)}class Ja{constructor(){f(this,"x",0),f(this,"y",0),f(this,"vx",0),f(this,"vy",0),f(this,"weight",0),f(this,"clickWeight",0),f(this,"energy",0),f(this,"clickEnergy",0),f(this,"travel",0),f(this,"clickTravel",0),f(this,"simTime",0),f(this,"targetX",0),f(this,"targetY",0),f(this,"targetWeight",0),f(this,"lastSpawnX",0),f(this,"lastSpawnY",0),f(this,"spawnCooldown",0),f(this,"clickSpawnCooldown",0),f(this,"clickPulseHold",0),f(this,"pendingClickBurst",!1),f(this,"drops",[]),f(this,"seedCounter",1),f(this,"lastBehavior",""),f(this,"pointerDown",!1),f(this,"diffRaw",0),f(this,"diffOpen",0),f(this,"diffPulseHold",0),f(this,"clickOriginX",0),f(this,"clickOriginY",0),f(this,"snapshotTrails",Array.from({length:ht},()=>[0,0,0,0])),f(this,"snapshot",{x:0,y:0,vx:0,vy:0,hoverWeight:0,clickWeight:0,bothWeight:0,energy:0,clickEnergy:0,travel:0,clickTravel:0,simTime:0,trails:[],trailIds:[],trailIsRing:!1,diffractionOpen:0,clickOrigin:[0,0]})}setPointerTarget(e,t,i){i&&this.weight<.02&&(this.x=e,this.y=t,this.lastSpawnX=e,this.lastSpawnY=t),this.targetX=e,this.targetY=t,this.targetWeight=i?1:0}triggerClickDown(e,t,i){this.targetX=e,this.targetY=t,this.targetWeight=1,this.weight<.02&&(this.x=e,this.y=t,this.lastSpawnX=e,this.lastSpawnY=t),this.diffRaw<.02&&(this.clickOriginX=e,this.clickOriginY=t),this.pointerDown=!0,this.clickPulseHold=.28,this.pendingClickBurst=!0,i&&(this.diffPulseHold=Math.max(i.attackSec+.14,.36))}triggerClickUp(){this.pointerDown=!1}reset(){this.weight=0,this.targetWeight=0,this.clickWeight=0,this.clickPulseHold=0,this.pointerDown=!1,this.pendingClickBurst=!1,this.energy=0,this.clickEnergy=0,this.vx=0,this.vy=0,this.drops.length=0,this.diffRaw=0,this.diffOpen=0,this.diffPulseHold=0,this.syncSnapshot(0)}spawnDrop(e,t,i,s,n){const u=t==="radiate",c=this.seedCounter++;this.drops.push({id:c,x:this.x,y:this.y,vx:u?0:this.vx*.12,vy:u?0:t==="buoyant"?Math.max(this.vy*.1,4.5*s):this.vy*.12,age:0,life:i,baseRadius:Math.max(n*.85,3),seed:c*1.6180339,fromClick:e}),this.drops.length>ht&&this.drops.shift(),this.lastSpawnX=this.x,this.lastSpawnY=this.y}step(e,t,i){const s=Math.min(Math.max(e,.001),.08);this.simTime+=s;const n=Math.min(Math.max(t.smoothing,.02),.99),u=1-Math.pow(1-n,s*60),c=this.x,o=this.y;this.x+=(this.targetX-this.x)*u,this.y+=(this.targetY-this.y)*u,this.weight+=(this.targetWeight-this.weight)*u,this.targetWeight===0&&this.weight<.002&&(this.weight=0),this.clickPulseHold>0&&(this.clickPulseHold=Math.max(0,this.clickPulseHold-s));const h=this.pointerDown||this.clickPulseHold>0?1:0,l=h>this.clickWeight?1-Math.exp(-s*28):1-Math.exp(-s*6.5);this.clickWeight+=(h-this.clickWeight)*l,h===0&&this.clickWeight<.002&&(this.clickWeight=0);const g=this.x-c,p=this.y-o,d=Math.hypot(g,p);if(this.vx=g/s,this.vy=p/s,this.weight>.001){this.travel+=d*this.weight;const w=Math.min(d/Math.max(s*45,1e-4),1.5)*this.weight;this.energy=Math.min(1.5,this.energy*Math.exp(-s*2.4)+w*s*3.8)}else this.energy*=Math.exp(-s*2.8),this.energy<.001&&(this.energy=0);if(this.clickWeight>.001){this.clickTravel+=d*this.clickWeight;const w=(Math.min(d/Math.max(s*45,1e-4),1.5)+(this.pointerDown?.35:0))*this.clickWeight;this.clickEnergy=Math.min(1.5,this.clickEnergy*Math.exp(-s*2.4)+w*s*3.8)}else this.clickEnergy*=Math.exp(-s*2.8),this.clickEnergy<.001&&(this.clickEnergy=0);if(!i)this.diffRaw=0,this.diffOpen=0,this.diffPulseHold=0;else{this.diffPulseHold>0&&(this.diffPulseHold=Math.max(0,this.diffPulseHold-s));const w=this.pointerDown||this.diffPulseHold>0;if(w&&(this.targetWeight>.5||this.pointerDown))if(this.diffRaw<.02)this.clickOriginX=this.targetX,this.clickOriginY=this.targetY;else{const F=1-Math.exp(-s*18);this.clickOriginX+=(this.targetX-this.clickOriginX)*F,this.clickOriginY+=(this.targetY-this.clickOriginY)*F,Math.hypot(this.targetX-this.clickOriginX,this.targetY-this.clickOriginY)<=.02&&(this.clickOriginX=this.targetX,this.clickOriginY=this.targetY)}const m=1/Math.max(i.attackSec,.05),A=1/Math.max(i.decaySec,.15);if(w){this.diffRaw=Math.min(1,this.diffRaw+s*m);const F=1-this.diffRaw;this.diffOpen=1-F*F*F}else this.diffRaw=Math.max(0,this.diffRaw-s*A),this.diffOpen=this.diffRaw*this.diffRaw*(3-2*this.diffRaw)}this.spawnCooldown=Math.max(0,this.spawnCooldown-s),this.clickSpawnCooldown=Math.max(0,this.clickSpawnCooldown-s);const a=t.behavior;a!==this.lastBehavior&&(this.drops.length=0,this.lastBehavior=a);const v=Math.max(t.life,.35),b=Math.max(t.speed,.1),L=Math.max(a==="radiate"?.32/Math.max(b,.35):.1,v/21);if(this.pendingClickBurst&&(this.pendingClickBurst=!1,this.spawnDrop(!0,a,v,b,t.radius),this.clickSpawnCooldown=L),this.pointerDown&&this.clickWeight>.14&&this.clickSpawnCooldown<=0&&(this.spawnDrop(!0,a,v,b,t.radius),this.clickSpawnCooldown=L),this.weight>.14&&!this.pointerDown){const w=Math.hypot(this.x-this.lastSpawnX,this.y-this.lastSpawnY),m=Math.max(t.radius*.28,2.8),A=(a==="radiate"||a==="buoyant")&&this.weight>.35;this.spawnCooldown<=0&&(A||w>=m||this.energy>.1)&&(this.spawnDrop(!1,a,v,b,t.radius),this.spawnCooldown=L)}let S=0,D=0;this.snapshot.trailIds.length=0;for(let w=0;w<this.drops.length;w++){const m=this.drops[w];if(m.age+=s,m.age>=m.life)continue;const A=m.age/m.life,F=$t(0,.12,A),C=(1-A)*(1-A);let I=m.baseRadius,P=F*C;if(a==="buoyant"){m.vy=Math.min(m.vy+15*b*s,25*b);const N=Math.sin(m.age*1.75*b+m.seed*6.283)*2.6*b;m.x+=(m.vx+N)*s,m.y+=m.vy*s,m.vx*=Math.exp(-s*2.8);const H=.86+.22*Math.sin(A*Math.PI)-.18*A;I=Math.max(m.baseRadius*H,2.5)}else if(a==="radiate"){const N=Math.max(t.radius*1.05,22)*b;I=1.5+m.age*N,P=$t(0,.1,A)*Math.pow(1-A,1.35)}else{const N=m.age*7*b+m.seed*10,H=Math.floor(N),k=$t(0,1,N-H),x=(bi(Qe(H*17.3+m.seed),Qe((H+1)*17.3+m.seed),k)-.5)*20*b,R=(bi(Qe(H*31.7+m.seed*2.1),Qe((H+1)*31.7+m.seed*2.1),k)-.5)*20*b-5*b;m.x+=(x+m.vx)*s,m.y+=(R+m.vy)*s;const M=Math.exp(-s*4);m.vx*=M,m.vy*=M;const _=.72+.28*Math.sin(m.age*10*b+m.seed*9);I=m.baseRadius*(.65+.35*(1-A)),P*=_}if(this.drops[S++]=m,P>.004&&D<ht){const N=this.snapshotTrails[D++];N[0]=m.x,N[1]=m.y,N[2]=m.fromClick?-I:I,N[3]=P,this.snapshot.trailIds.push(m.id)}}return this.drops.length=S,this.syncSnapshot(D)}getSnapshot(){return this.syncSnapshot(this.snapshot.trailIds.length)}syncSnapshot(e){const t=this.snapshot;t.x=this.x,t.y=this.y,t.vx=this.vx,t.vy=this.vy,t.hoverWeight=this.weight,t.clickWeight=this.clickWeight,t.bothWeight=Math.min(1,Math.max(this.weight,this.clickWeight)),t.energy=this.energy,t.clickEnergy=this.clickEnergy,t.travel=this.travel,t.clickTravel=this.clickTravel,t.simTime=this.simTime,t.trails.length=e;for(let i=0;i<e;i++)t.trails[i]=this.snapshotTrails[i];return t.trailIsRing=this.lastBehavior==="radiate",t.diffractionOpen=this.diffOpen,t.clickOrigin[0]=this.clickOriginX,t.clickOrigin[1]=this.clickOriginY,t}}const ft=Math.PI/180,Ri=180/Math.PI,Ct=Math.PI*2,Mi=.025,er=.1,tr=.5*36/100,St=[1,0,1,0];function yi(r){return(r+er)*tr}function Ai(r,e,t,i,s){if(Math.abs(r)<=1e-6&&Math.abs(e)<=1e-6&&Math.abs(t)<=1e-6&&Math.abs(i)<=1e-6){s[0]=1,s[1]=0,s[2]=1,s[3]=0;return}const n=Math.cos(t),u=Math.sin(t),c=Math.cos(i),o=Math.sin(i),h=Math.cos(r),l=Math.sin(r),g=Math.cos(e),p=Math.sin(e),d=u*g,a=u*p,v=n*h-d*l,b=n*l+d*h,L=n*c*p+o*g,S=u*o,D=-n*o,w=c,m=D*g-w*p,A=D*p+w*g,F=S*h-m*l,C=S*l+m*h,I=Math.hypot(F,C);if(I<=1e-6){const M=Math.hypot(v,b);M>1e-6?(s[0]=v/M,s[1]=b/M):(s[0]=1,s[1]=0),s[2]=1,s[3]=0;return}let P=-C/I,N=F/I,H=a/I,k=L/I;k<0&&(P=-P,N=-N,k=-k,H=-H);const x=Math.atan2(H,k),R=A<0?-x:x;s[0]=P,s[1]=N,s[2]=Math.max(Math.abs(A),Mi),s[3]=Math.abs(R)<=1e-5?0:R}function Vt(r,e,t,i=0){const{style:s,workingRings:n}=r,u=s.rings,c=u.length,o=s.rotate,h=Math.max(s.loopDuration,.5),l=e/h,g=Math.min(1,Math.max(-1,i/90))*Math.abs(t),p=Math.cos(t),d=Math.sin(t),a=Math.cos(g),v=Math.sin(g),b=Math.abs(p),L=a,S=d*v,D=p,w=o?o.locus[0]:0,m=o?o.locus[1]:0,A=o?Math.min(Math.max(o.stagger,0),1):0,F=o&&o.spinMode!=="off"?o.flipPhaseOffset:0;for(let C=0;C<c;C++){const I=u[C],P=n[C];let N=0,H=0,k=I.center[0],x=I.center[1],R=I.fieldCenter[0],M=I.fieldCenter[1],_=I.fieldCenter[2];if(o){const ze=c>1?C/c*A:0;if(N=o.baseAngleDeg*ft,o.spinMode==="spin"?N+=(l*o.spinSpeed+ze)*Ct:o.spinMode==="wobble"&&(N+=Math.sin((l*o.spinSpeed+ze)*Ct)*o.spinAmplitudeDeg*ft),H=o.baseTiltDeg*ft,o.flipMode==="flip"?H+=(l*o.flipSpeed+F+ze)*Ct:o.flipMode==="wobble"&&(H+=Math.sin((l*o.flipSpeed+F+ze)*Ct)*o.flipAmplitudeDeg*ft),Math.abs(N)>1e-6||Math.abs(H)>1e-6){const U=Math.cos(N),ee=Math.sin(N),Re=Math.cos(H),Ce=Math.sin(H),q=k-w,te=(x-m)*Re;if(k=w+q*U-te*ee,x=m+q*ee+te*U,o.moveField){const G=R-w,J=M-m,Fe=_,Pe=J*Re-Fe*Ce,De=J*Ce+Fe*Re;R=w+G*U-Pe*ee,M=m+G*ee+Pe*U,_=De}}}Ai(N,H,I.rotationDeg*ft,I.tiltDeg*ft,St);const E=St[0],j=St[1],Q=St[2],Z=I.radius,re=Z*E,z=Z*j,$=-Z*Q*j,se=Z*Q*E,ae=L*re,he=S*re+D*z,ge=L*$,oe=S*$+D*se,le=ae*ae+ge*ge,ue=he*he+oe*oe,ce=ae*he+ge*oe,Ue=le+ue,T=le-ue,fe=Math.hypot(T,2*ce),Le=Math.sqrt(Math.max(.5*(Ue+fe),1e-8)),de=Math.sqrt(Math.max(.5*(Ue-fe),0)),Te=Math.min(1,Math.max(de/Le,Mi)),Oe=fe>1e-9?.5*Math.atan2(2*ce,T):0;P.radius=Le,P.rotationDeg=Oe*Ri,P.tiltDeg=Math.acos(Te)*Ri,P.center[0]=k*a,P.center[1]=k*d*v+x*p;const ne=R*a+_*v,be=M,We=-R*v+_*a;P.fieldCenter[0]=ne,P.fieldCenter[1]=be*p-We*d,P.fieldCenter[2]=be*d+We*p}r.shapeShiftAmount=s.shapeShift?s.shapeShift.amount*b:0}const xt=Math.PI/180,Je=Math.PI*2;function ir(r){return r-Math.floor(r)}function qt(r){const e=Math.sin(r*127.1+311.7)*43758.5453123;return e-Math.floor(e)}function Zt(r){return r==="click"?1:r==="both"?2:0}function Yt(r,e){return r==="click"?e.clickWeight:r==="both"?e.bothWeight:e.hoverWeight}function ar(r,e){return r==="click"?e.clickEnergy:r==="both"?Math.max(e.energy,e.clickEnergy):e.energy}function rr(r,e){return r==="click"?e.clickTravel:r==="both"?e.travel+e.clickTravel*.5:e.travel}function sr(r,e,t,i){const s=Math.min(Math.max(r.luminosity,0),1),n=Number.isFinite(r.hueShiftDeg)?r.hueShiftDeg:0;if(s<=1e-4&&Math.abs(n)<=.05||t<=1e-4){i[0]=1,i[1]=1,i[2]=0,i[3]=0;return}const u=Math.min(Math.max(r.rate,.5),60),c=Math.min(Math.max(r.randomness,0),1),o=e*u*2,h=Math.floor(o),l=o-h,g=Math.min(Math.max((u-4)/20,0),1),p=Math.sin(e*u*Je),d=1.2+g*5,a=Math.tanh(p*d)/Math.tanh(d),v=h%2===0?1:-1,b=Math.min(Math.max((u-18)/14,0),1),L=a*(1-b)+v*b,S=qt(h)*2-1,D=qt(h+1)*2-1,w=S+(D-S)*(l*l*(3-2*l)),m=Math.min(Math.max((u-6)/16,0),1);let A=w*(1-m)+S*m;qt(h*17+31)<c*.32&&(A=-1);const F=L*(1-c)+A*c,C=Math.min(Math.max(F*.5+.5,0),1),I=s*t,P=Math.max(0,1-I+C*(I*1.35)),N=n*C*t*xt;i[0]=P,i[1]=Math.cos(N),i[2]=Math.sin(N),i[3]=1}function nr(){return{id:"",center:[0,0],radius:0,rotationDeg:0,tiltDeg:0,arcRadius:.05,arcStartDeg:0,arcEndDeg:30,pullZ:0,fieldCenter:[0,0,0],fieldSize:50,fieldInnerOffset:.5,fieldPower:3,intensity:0}}function or(){return{rings:Array.from({length:me},nr),ringCount:0,ringXform:Array.from({length:me},()=>[1,0,1,0]),interLightGradParams:[0,0,0,0],lightGradArea:[18,.55,0,0],lumAnimParams:[0,0,.08,.35],lumAnimTime:[0,0,0,0],lumInterParams:[0,.08,.35,0],ringLumWave:new Float32Array(me),interRingLumWave:new Float32Array(me),ringFlicker:Array.from({length:me},()=>[1,1,0,0]),fieldA:Array.from({length:me},()=>[0,0,0]),fieldB:Array.from({length:me},()=>[0,0,0]),hasTwinField:!1,particles:new Float32Array(it*4),particleCount:0,trails:new Float32Array(ht*4),trailCount:0,noiseStrength:0,noiseDrift:[0,0],noisePhase:0,mouseMask:[0,0,24,0],mouseTriggerWeights:[0,0,0,0],mouseEffect:[0,0,0,5],fluidTriggerWeight:0,diffractionOpen:0,diffractionOriginWorld:[0,0]}}const Ze=[1,1,0,0];function Kt(r,e,t,i){const{style:s,workingRings:n,shapeShiftAmount:u}=r,c=s.interact,o=Math.max(s.loopDuration,.5),h=e/o,l=Math.min(n.length,me);i.ringCount=l;const g=t.x,p=t.y,d=t.hoverWeight,a=t.clickWeight,v=t.bothWeight,b=t.simTime,L=Math.max(c.residual.radius,3),S=Math.min(t.trails.length,ht);i.trailCount=S;for(let x=0;x<S;x++){const R=t.trails[x],M=x*4;i.trails[M+0]=R[0],i.trails[M+1]=R[1],i.trails[M+2]=R[2],i.trails[M+3]=R[3]}for(let x=0;x<l;x++){const R=n[x],M=i.rings[x];M.id=R.id,M.center[0]=R.center[0],M.center[1]=R.center[1],M.radius=R.radius,M.rotationDeg=R.rotationDeg,M.tiltDeg=R.tiltDeg,M.arcRadius=R.arcRadius,M.arcStartDeg=R.arcStartDeg,M.arcEndDeg=R.arcEndDeg,M.pullZ=R.pullZ,M.fieldCenter[0]=R.fieldCenter[0],M.fieldCenter[1]=R.fieldCenter[1],M.fieldCenter[2]=R.fieldCenter[2],M.fieldSize=R.fieldSize,M.fieldInnerOffset=R.fieldInnerOffset,M.fieldPower=R.fieldPower,M.intensity=R.intensity}if(s.shapeShift&&u>0&&l>0){const x=s.shapeShift;for(let R=0;R<l;R++){const M=l===1?1:R/(l-1);if(Math.abs(M)<1e-6)continue;const _=(h*x.speed+M*x.phaseSpread)*Je,E=Math.cos(_)*u*M,j=Math.sin(_)*u*M;if(Math.abs(E)<1e-6&&Math.abs(j)<1e-6)continue;const Q=i.rings[R];Q.center[0]+=E,Q.center[1]+=j,x.moveField&&(Q.fieldCenter[0]+=E,Q.fieldCenter[1]+=j)}}for(let x=0;x<l;x++){const R=i.rings[x];Ai(0,0,R.rotationDeg*xt,R.tiltDeg*xt,i.ringXform[x])}const D=c.lightGradient;D&&D.amount>.001?(i.interLightGradParams[0]=1,i.interLightGradParams[1]=Math.min(Math.max(D.amount,0),1),i.interLightGradParams[2]=Zt(D.trigger),i.interLightGradParams[3]=0,i.lightGradArea[0]=Math.max(D.interactRadius,2),i.lightGradArea[1]=Math.min(Math.max(D.interactSoftness,.05),1),i.lightGradArea[2]=0,i.lightGradArea[3]=0):(i.interLightGradParams[0]=0,i.interLightGradParams[1]=0,i.interLightGradParams[2]=0,i.interLightGradParams[3]=0);const w=s.luminance;if(i.ringLumWave.fill(0),w&&w.amount>.001){const x=Math.max(w.amount,0),R=Math.max(w.speed,0),M=Math.min(Math.max(w.stagger,0),1);i.lumAnimParams[0]=1,i.lumAnimParams[1]=x,i.lumAnimParams[2]=.08,i.lumAnimParams[3]=.35;for(let _=0;_<l;_++){const E=l>1?_/l*M:0,j=(h*R+E+w.phaseOffset)*Je;i.ringLumWave[_]=.5+.5*Math.sin(j)}}else i.lumAnimParams[0]=0,i.lumAnimParams[1]=0;const m=c.luminance;i.interRingLumWave.fill(0);let A=0;if(m&&m.amount>.001){const x=Math.max(m.amount,0),R=m.mode==="wave"?1:m.mode==="noise"?2:0,M=Math.max(m.speed,0),_=rr(m.trigger,t)/60;if(R===1){const E=Math.min(Math.max(m.stagger,0),1),j=b/o*M+_*.35*(M>.001?1:0)+m.phaseOffset;for(let Q=0;Q<l;Q++){const Z=l>1?Q/l*E:0;i.interRingLumWave[Q]=.5+.5*Math.sin((j+Z)*Je)}}else R===2&&(A=b/o*M*2.5+_*1.5+m.phaseOffset*6);i.lumAnimTime[0]=0,i.lumAnimTime[1]=x,i.lumAnimTime[2]=Zt(m.trigger),i.lumAnimTime[3]=0,i.lumInterParams[0]=R,i.lumInterParams[1]=Math.max(m.noiseScale,.005),i.lumInterParams[2]=Math.min(Math.max(m.noiseContrast,0),.98),i.lumInterParams[3]=A}else i.lumAnimTime[0]=0,i.lumAnimTime[1]=0,i.lumAnimTime[2]=0,i.lumAnimTime[3]=0,i.lumInterParams[0]=0,i.lumInterParams[3]=0;if(c.flicker){const x=Yt(c.flicker.trigger,t);sr(c.flicker,b,x,Ze)}else Ze[0]=1,Ze[1]=1,Ze[2]=0,Ze[3]=0;for(let x=0;x<l;x++){const R=i.ringFlicker[x];R[0]=Ze[0],R[1]=Ze[1],R[2]=Ze[2],R[3]=Ze[3]}if(s.translate){i.hasTwinField=!0;const x=s.translate.directionDeg*xt,R=Math.cos(x),M=Math.sin(x),_=Math.max(s.translate.spacing,20),E=ir(h*Math.max(.25,s.translate.speed)),j=E*_,Q=(E-1)*_;for(let Z=0;Z<l;Z++){const re=i.rings[Z].fieldCenter;i.fieldA[Z][0]=re[0]+R*j,i.fieldA[Z][1]=re[1]+M*j,i.fieldA[Z][2]=re[2],i.fieldB[Z][0]=re[0]+R*Q,i.fieldB[Z][1]=re[1]+M*Q,i.fieldB[Z][2]=re[2]}}else{i.hasTwinField=!1;for(let x=0;x<l;x++){const R=i.rings[x].fieldCenter;i.fieldA[x][0]=R[0],i.fieldA[x][1]=R[1],i.fieldA[x][2]=R[2],i.fieldB[x][0]=0,i.fieldB[x][1]=0,i.fieldB[x][2]=0}}if(s.noise){const x=s.noise.directionDeg*xt;i.noiseStrength=s.noise.strength,i.noiseDrift[0]=Math.cos(x)*s.noise.moveSpeed*e,i.noiseDrift[1]=Math.sin(x)*s.noise.moveSpeed*e,i.noisePhase=s.noise.evolutionSpeed*e}else i.noiseStrength=0,i.noiseDrift[0]=0,i.noiseDrift[1]=0,i.noisePhase=0;let F=0;const C=i.particles,I=s.particles;if(I&&I.strength>0&&l>0){const x=Math.min(Math.max(I.count,1),it),R=Math.max(I.speed,0);for(let M=0;M<x;M++){const _=i.rings[M%l],E=Qe(M*13.7+1.3),j=Qe(M*29.3+5.1),Q=M%2===0?1:-1,Z=E*Je+Q*h*R*Je,re=(j-.5)*2.2,z=F++*4;C[z+0]=_.center[0]+Math.cos(Z)*(_.radius+re),C[z+1]=_.center[1]+Math.sin(Z)*(_.radius+re),C[z+2]=I.radius,C[z+3]=I.strength}}const P=c.particles;if(P&&P.strength>0&&l>0&&F<it){const x=Yt(P.trigger,t);if(x>.004||S>0){const R=ar(P.trigger,t),M=P.trigger==="click",_=it-F,E=Math.min(Math.max(P.count,1),_),j=Math.max(P.speed,0),Q=b/o,Z=Math.max(L*.58,5),re=($,se,ae,he,ge,oe)=>{if(F>=it)return;const le=Qe($*13.7+1.3),ue=Qe($*29.3+5.1),ce=$%2===0?1:-1,Ue=le*Je+ce*Q*j*Je,T=ge*(.45+.45*ue),fe=F++*4;C[fe+0]=se+Math.cos(Ue)*T,C[fe+1]=ae+Math.sin(Ue)*T,C[fe+2]=P.radius,C[fe+3]=P.strength*he*oe};if(x>.004){const $=Math.max(1,Math.min(E,Math.ceil(E*.5))),se=.9+.2*R;for(let ae=0;ae<$;ae++)re(ae,g,p,x,Z,se)}const z=E<=4?3:E<=12?2:1;for(let $=0;$<S&&F<it;$++){const se=t.trails[$];if(M&&se[2]>=0)continue;const ae=$<t.trailIds.length?t.trailIds[$]:$;if(ae%z!==0||se[3]<=.004)continue;const he=Math.max(Math.min(Math.abs(se[2])*.55,Z*1.25),3.5);re(1e3+ae,se[0],se[1],se[3],he,1)}}}i.particleCount=F;const N=c.blur;i.mouseMask[0]=g,i.mouseMask[1]=p,i.mouseMask[2]=L,i.mouseMask[3]=v,i.mouseTriggerWeights[0]=d,i.mouseTriggerWeights[1]=a,i.mouseTriggerWeights[2]=v,i.mouseTriggerWeights[3]=N?Zt(N.trigger):0;const H=Math.max(L*.45,5),k=t.trailIsRing?1:0;if(N){const x=N.mode==="diffuse"?1:-1;i.mouseEffect[0]=N.strength*x,i.mouseEffect[1]=N.strength*.85*x,i.mouseEffect[2]=k,i.mouseEffect[3]=H}else i.mouseEffect[0]=0,i.mouseEffect[1]=0,i.mouseEffect[2]=k,i.mouseEffect[3]=H;i.fluidTriggerWeight=c.viscousFluid?Yt(c.viscousFluid.trigger,t):0,c.diffraction&&t.diffractionOpen>.002?(i.diffractionOpen=t.diffractionOpen,i.diffractionOriginWorld[0]=t.clickOrigin[0],i.diffractionOriginWorld[1]=t.clickOrigin[1]):(i.diffractionOpen=0,i.diffractionOriginWorld[0]=0,i.diffractionOriginWorld[1]=0)}const Tt=Math.PI*.5,Xe=Math.PI,lr=180/Xe,ur=1/240;function Fi(r,e){const t=Math.min(1,Math.max(0,Number.isFinite(r)?r:.8));if(t<.5){const s=t*2,n=1/3+(.5-1/3)*s,u=1/3*(1-s);e[0]=n,e[1]=u,e[2]=1-n,e[3]=1-u;return}const i=t<=.95?t:.95+(t-.95)/.05*.03;e[0]=i,e[1]=0,e[2]=1-i,e[3]=1}const He=[.8,0,.2,1];function jt(r,e=.8,t={y:0,dydx:0}){const i=Math.min(1,Math.max(0,r));if(e<=1e-6)return t.y=i,t.dydx=1,t;Fi(e,He);const s=He[0],n=He[1],u=He[2],c=He[3];let o=0,h=1;for(let v=0;v<36;v++){const b=.5*(o+h),L=1-b;3*L*L*b*s+3*L*b*b*u+b*b*b<i?o=b:h=b}const l=.5*(o+h),g=1-l,p=3*g*g*l*n+3*g*l*l*c+l*l*l,d=3*g*g*s+6*g*l*(u-s)+3*l*l*(1-u),a=3*g*g*n+6*g*l*(c-n)+3*l*l*(1-c);return t.y=p,t.dydx=d>1e-9?a/d:0,t}function bt(r,e=.8){const t=Math.min(1,Math.max(0,r));if(e<=1e-6)return t;Fi(e,He);const i=He[0],s=He[1],n=He[2],u=He[3];let c=0,o=1;for(let g=0;g<36;g++){const p=.5*(c+o),d=1-p;3*d*d*p*s+3*d*p*p*u+p*p*p<t?c=p:o=p}const h=.5*(c+o),l=1-h;return 3*l*l*h*i+3*l*h*h*n+h*h*h}function cr(r){const e=(r%1+1)%1;return e<.5?e*Xe:(e-1)*Xe}function Rt(r){const e=Math.min(Tt-1e-6,Math.max(-Tt,r));return e>=0?e/Xe:1+e/Xe}class hr{constructor(e={}){f(this,"elementCount"),f(this,"cycleDurationSec"),f(this,"easeInfluence"),f(this,"holdDamping"),f(this,"holdPullStiffness"),f(this,"snapGuardStartRad",70*Xe/180),f(this,"snapGuardWallRad",86.5*Xe/180),f(this,"snapGuardStrength",48),f(this,"resumeBlendRate"),f(this,"minForwardResumeOmega",.085),f(this,"activeIndex",0),f(this,"mode","auto"),f(this,"phase",0),f(this,"theta",0),f(this,"omega",0),f(this,"snapCount",0),f(this,"isHeld",!1),f(this,"easeScratch",{y:0,dydx:0}),f(this,"snapshot",{activeIndex:0,phase:0,theta:0,thetaDeg:0,omega:0,mode:"auto",isHeld:!1,didSnap:!1,snapCount:0,uprightFactor:1}),this.elementCount=Math.max(1,e.elementCount??3),this.cycleDurationSec=Math.max(1,e.cycleDurationSec??4.4),this.easeInfluence=Math.min(1,Math.max(0,e.easeInfluence??.8)),this.holdDamping=e.holdDamping??2.7,this.holdPullStiffness=e.holdPullStiffness??1.85,this.resumeBlendRate=e.resumeBlendRate??6}setElementCount(e,t=!1){this.elementCount=Math.max(1,e),(t||this.activeIndex>=this.elementCount)&&this.reset()}reset(){this.activeIndex=0,this.mode="auto",this.phase=0,this.theta=0,this.omega=0,this.isHeld=!1}getCurveOmegaAtPhase(e){return jt(e,this.easeInfluence,this.easeScratch),this.easeScratch.dydx*Xe/this.cycleDurationSec}press(){this.isHeld||(this.isHeld=!0,this.mode="held")}release(){this.isHeld&&(this.isHeld=!1,this.mode="resuming")}step(e){const t=Math.min(Math.max(e,0),.1);let i=!1;if(t>0)if(this.mode==="auto")i=this.stepAuto(t);else{const s=Math.max(1,Math.ceil(t/ur)),n=t/s;for(let u=0;u<s;u++)this.mode==="held"?this.substepHeld(n):this.mode==="resuming"?this.substepResuming(n)&&(i=!0):this.stepAuto(n)&&(i=!0)}return this.getSnapshot(i)}stepAuto(e){const t=this.phase;let i=t+e/this.cycleDurationSec,s=!1;for(;i>=1;)t<.5&&(this.activeIndex=(this.activeIndex+1)%this.elementCount,this.snapCount+=1,s=!0),i-=1;return!s&&t<.5&&i>=.5&&(this.activeIndex=(this.activeIndex+1)%this.elementCount,this.snapCount+=1,s=!0),this.phase=i,jt(this.phase,this.easeInfluence,this.easeScratch),this.theta=cr(this.easeScratch.y),this.omega=this.easeScratch.dydx*Xe/this.cycleDurationSec,s}substepHeld(e){let t=-this.holdPullStiffness*this.theta-this.holdDamping*this.omega;if(this.theta>this.snapGuardStartRad&&this.omega>0){const i=Math.max(1e-4,this.snapGuardWallRad-this.snapGuardStartRad),s=Math.min(1,(this.theta-this.snapGuardStartRad)/i);t-=this.snapGuardStrength*s*s*(1+this.omega*1.6)}if(this.theta<-this.snapGuardStartRad&&this.omega<0){const i=Math.max(1e-4,this.snapGuardWallRad-this.snapGuardStartRad),s=Math.min(1,(-this.theta-this.snapGuardStartRad)/i);t+=this.snapGuardStrength*s*s*(1+-this.omega*1.6)}this.omega+=t*e,this.theta+=this.omega*e,this.theta>this.snapGuardWallRad?(this.theta=this.snapGuardWallRad,this.omega>0&&(this.omega=0)):this.theta<-this.snapGuardWallRad&&(this.theta=-this.snapGuardWallRad,this.omega<0&&(this.omega=0))}substepResuming(e){const t=bt(Rt(this.theta),this.easeInfluence),i=this.getCurveOmegaAtPhase(t),s=this.theta>=-.02&&this.theta<.04?Math.max(i,this.minForwardResumeOmega):Math.max(i,.04),n=1-Math.exp(-this.resumeBlendRate*e);if(this.omega+=(s-this.omega)*n,this.theta+=this.omega*e,this.theta>=Tt)return this.theta-=Xe,this.activeIndex=(this.activeIndex+1)%this.elementCount,this.snapCount+=1,this.phase=bt(Rt(this.theta),this.easeInfluence),this.mode="auto",!0;this.theta<-Tt&&(this.theta=-Tt,this.omega<0&&(this.omega=0));const u=bt(Rt(this.theta),this.easeInfluence),c=this.getCurveOmegaAtPhase(u);return this.omega>0&&c>=this.minForwardResumeOmega*.9&&Math.abs(this.omega-c)<.035&&(this.phase=u,this.mode="auto"),!1}getSnapshot(e=!1){const t=this.snapshot;return t.activeIndex=this.activeIndex,t.phase=this.mode==="auto"?this.phase:bt(Rt(this.theta),this.easeInfluence),t.theta=this.theta,t.thetaDeg=this.theta*lr,t.omega=this.omega,t.mode=this.mode,t.isHeld=this.isHeld,t.didSnap=e,t.snapCount=this.snapCount,t.uprightFactor=Math.abs(Math.cos(this.theta)),t}}const at="http://www.w3.org/2000/svg",fr=Math.PI/180,Pi="#FFFFFF",Et="'Google Sans Flex', 'Google Sans', 'Product Sans', -apple-system, BlinkMacSystemFont, sans-serif",Lt="500",dt=192,wi=95.9915,dr=95.9961,Ci=6.98364,Qt=227.419,Si=160,Ei=128,Li=.716,Di=-7.955,Ii=-.0336,mr=.0475,gr="M165.715 86.5662C152 80.6623 140 72.5629 129.71 62.278C119.425 51.9931 111.325 39.9881 105.421 26.2731C103.155 21.0169 101.334 15.6139 99.9375 10.0743C99.4822 8.26315 97.8583 6.98828 95.9915 6.98828C94.1247 6.98828 92.5008 8.26315 92.0455 10.0743C90.6492 15.6139 88.828 21.0118 86.5615 26.2731C80.6577 39.9881 72.5583 51.9931 62.2733 62.278C51.9884 72.5629 39.9834 80.6623 26.2685 86.5662C21.0122 88.8326 15.6092 90.6538 10.0696 92.0501C8.25851 92.5054 6.98364 94.1294 6.98364 95.9961C6.98364 97.8629 8.25851 99.4868 10.0696 99.9421C15.6092 101.338 21.0072 103.16 26.2685 105.426C39.9834 111.33 51.9834 119.429 62.2733 129.714C72.5633 139.999 80.6577 152.004 86.5615 165.719C88.828 170.975 90.6492 176.378 92.0455 181.918C92.5008 183.729 94.1247 185.004 95.9915 185.004C97.8583 185.004 99.4822 183.729 99.9375 181.918C101.334 176.378 103.155 170.98 105.421 165.719C111.325 152.004 119.425 140.004 129.71 129.714C139.995 119.429 152 111.33 165.715 105.426C170.971 103.16 176.374 101.338 181.913 99.9421C183.725 99.4868 184.999 97.8629 184.999 95.9961C184.999 94.1294 183.725 92.5054 181.913 92.0501C176.374 90.6538 170.976 88.8326 165.715 86.5662Z";function ki(r,e){return e==="none"?null:e==="brand"?"Gemini":r.name?`Gemini ${r.name}`:"Gemini"}function pr(r){const e=[],t=/\S+/g;let i;for(;(i=t.exec(r))!==null;)e.push({text:i[0],start:i.index});return e}function vr(r,e,t,i){if(!e)return 0;const s=r.measureText(e).width;return i?s:s+e.length*t}function _i(r,e){if(!e)return 0;r.textContent=e;const t=r.getComputedTextLength();return Number.isFinite(t)&&t>0?t:0}function xr(r,e,t){const i=Ei/Li,s=Ii*i,n=pr(r);if(!e){const m=i*.5,A=Qt+Di,F=Qt+r.length*m;return{viewBoxWidth:Math.max(dt,F+Ci),viewBoxHeight:dt,fontSize192:i,letterSpacing192:s,textBaselineY192:Si,words:n.map(C=>({text:C.text,x192:A+C.start*m}))}}const u=typeof e.letterSpacing=="string";e.save(),e.textBaseline="alphabetic",e.textAlign="left";const c=200;e.font=`${Lt} ${c}px ${Et}`,u&&(e.letterSpacing="0px");const o=e.meas/*__CHUNK_2__*/
+var Ia=Object.defineProperty,ka=(r,e,t)=>e in r?Ia(r,e,{enumerable:!0,configurable:!0,writable:!0,value:t}):r[e]=t,f=(r,e,t)=>ka(r,typeof e!="symbol"?e+"":e,t);const _a=/^#(?:[\da-f]{3}){1,2}$/i,gi=/^\d{4}-\d\d-\d\d$/,Ba=/^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/;function pi(r){if(typeof r!="string")return null;const e=r.trim();if(!e)return null;const t=Date.parse(gi.test(e)?`${e}T00:00`:e);return Number.isNaN(t)?null:t}function Ua(r){if(typeof r!="string")return null;const e=Ba.exec(r.trim());return e?+e[1]*3600+ +e[2]*60+ +(e[3]??0):null}function vi(r){if(typeof r!="string")return null;const e=r.trim();if(!e)return null;try{const{protocol:t}=new URL(e,"https://relative.invalid");return/^(?:https?|blob):$/.test(t)?e:null}catch{return null}}function Oa(r,e){var t;const i=typeof e=="string"?e.trim():"";switch(r.type){case"string":case"text":case"richtext":return i||null;case"number":case"integer":{if(typeof e!="number"||!Number.isFinite(e))return null;const s=r.type==="integer"?Math.round(e):e;return Math.min(r.max??1/0,Math.max(r.min??-1/0,s))}case"boolean":return typeof e=="boolean"?e:null;case"color":return _a.test(i)?i:null;case"choice":return(t=r.choices.find(([s])=>s===e))==null?void 0:t[0];case"multichoice":{if(!Array.isArray(e))return null;const s=r.choices.map(([n])=>n).filter(n=>e.includes(n));return s.length?s:null}case"date":return gi.test(i)&&pi(i)!==null?i:null;case"time":return Ua(i)!==null?i:null;case"datetime":return pi(i)!==null?i:null;case"url":case"file":case"document":case"page":return vi(e);case"image":case"media":{const s=vi(e?.url);return s?{...e,url:s}:null}}}function Wa(r,e){const t=e&&typeof e=="object"?e:{},i={};for(const[s,n]of Object.entries(r)){const u=Oa(n,t[s])??n.default??(n.type==="boolean"?!1:n.type==="multichoice"?[]:null);i[s]=n.transform?n.transform(u):u}return i}const Na=Object.freeze({current:void 0,subscribe:()=>()=>{}});function za(r){const e=r.config;return{...r,mount(t){return r.mount({...t,colorMode:t.colorMode==="dark"?"dark":"light",reducedMotion:!!t.reducedMotion,lowPower:!!t.lowPower,priority:!!t.priority,hasPoster:!!t.hasPoster,channel:t.channel??(()=>Na),emit:t.emit??(()=>{}),config:e?Wa(e,t.config):t.config})}}}const Ga=[["full","Spark + Gemini + Name"],["brand","Spark + Gemini"],["none","None"]],Xa=[["follow","Follow shape"],["center","Stay centered"]];function Ha(r){return{lockup:{type:"choice",label:"Lockup",description:r,choices:Ga,default:"full",group:"Lockup"},lockup_position:{type:"choice",label:"Lockup Position",description:"Centers the lockup inside the repositioned shape (without scaling with zoom) or keeps it pinned to the center of the canvas.",choices:Xa,default:"follow",group:"Lockup"},position_x:{type:"integer",label:"Position X (%)",description:"Horizontal offset of the shape as a percentage of canvas width (-50 left to 50 right).",default:0,min:-50,max:50,step:1,group:"Framing"},position_y:{type:"integer",label:"Position Y (%)",description:"Vertical offset of the shape as a percentage of canvas height (-50 up to 50 down).",default:0,min:-50,max:50,step:1,group:"Framing"},zoom:{type:"integer",label:"Zoom (%)",description:"Scale of the shape relative to default framing (50 to 200%). Does not scale the lockup.",default:100,min:50,max:200,step:1,group:"Framing"}}}function $a(r){const e=typeof r=="string"?r.trim():"";return e.length>0?e:null}function Va(){return{...Ha("Overlay rendered above the animated rings: full lockup (Spark + Gemini + model name), brand only (Spark + Gemini), or hidden."),model_name:{type:"string",label:"Model Name",description:'Optional label appended after "Gemini" when Lockup is Spark + Gemini + Name. Leave blank to display only "Gemini".',group:"Lockup"}}}function qa(r,e){return[{style:e,name:$a(r.model_name)}]}function Za(r,e){if(e==="none")return null;if(e==="brand")return"Gemini";const t=new Set,i=[];for(const s of r){const n=s.name?`Gemini ${s.name}`:"Gemini";t.has(n)||(t.add(n),i.push(n))}return i.join(", ")||"Gemini"}const me=4,vt=10,it=64,ht=24,Ya=[.8,.8,.8],xi=1,Ti=((1.5-1)/(1.5+1))**2,Ht=[0,-82.042145,-11.037237],wt=[100,25],Ka=2,ja=.25,Qa=.5;function bi(r,e,t){return r+(e-r)*t}function $t(r,e,t){const i=Math.min(Math.max((t-r)/Math.max(e-r,1e-6),0),1);return i*i*(3-2*i)}function Qe(r){const e=Math.sin(r*127.1+311.7)*43758.5453;return e-Math.floor(e)}class Ja{constructor(){f(this,"x",0),f(this,"y",0),f(this,"vx",0),f(this,"vy",0),f(this,"weight",0),f(this,"clickWeight",0),f(this,"energy",0),f(this,"clickEnergy",0),f(this,"travel",0),f(this,"clickTravel",0),f(this,"simTime",0),f(this,"targetX",0),f(this,"targetY",0),f(this,"targetWeight",0),f(this,"lastSpawnX",0),f(this,"lastSpawnY",0),f(this,"spawnCooldown",0),f(this,"clickSpawnCooldown",0),f(this,"clickPulseHold",0),f(this,"pendingClickBurst",!1),f(this,"drops",[]),f(this,"seedCounter",1),f(this,"lastBehavior",""),f(this,"pointerDown",!1),f(this,"diffRaw",0),f(this,"diffOpen",0),f(this,"diffPulseHold",0),f(this,"clickOriginX",0),f(this,"clickOriginY",0),f(this,"snapshotTrails",Array.from({length:ht},()=>[0,0,0,0])),f(this,"snapshot",{x:0,y:0,vx:0,vy:0,hoverWeight:0,clickWeight:0,bothWeight:0,energy:0,clickEnergy:0,travel:0,clickTravel:0,simTime:0,trails:[],trailIds:[],trailIsRing:!1,diffractionOpen:0,clickOrigin:[0,0]})}setPointerTarget(e,t,i){i&&this.weight<.02&&(this.x=e,this.y=t,this.lastSpawnX=e,this.lastSpawnY=t),this.targetX=e,this.targetY=t,this.targetWeight=i?1:0}triggerClickDown(e,t,i){this.targetX=e,this.targetY=t,this.targetWeight=1,this.weight<.02&&(this.x=e,this.y=t,this.lastSpawnX=e,this.lastSpawnY=t),this.diffRaw<.02&&(this.clickOriginX=e,this.clickOriginY=t),this.pointerDown=!0,this.clickPulseHold=.28,this.pendingClickBurst=!0,i&&(this.diffPulseHold=Math.max(i.attackSec+.14,.36))}triggerClickUp(){this.pointerDown=!1}reset(){this.weight=0,this.targetWeight=0,this.clickWeight=0,this.clickPulseHold=0,this.pointerDown=!1,this.pendingClickBurst=!1,this.energy=0,this.clickEnergy=0,this.vx=0,this.vy=0,this.drops.length=0,this.diffRaw=0,this.diffOpen=0,this.diffPulseHold=0,this.syncSnapshot(0)}spawnDrop(e,t,i,s,n){const u=t==="radiate",c=this.seedCounter++;this.drops.push({id:c,x:this.x,y:this.y,vx:u?0:this.vx*.12,vy:u?0:t==="buoyant"?Math.max(this.vy*.1,4.5*s):this.vy*.12,age:0,life:i,baseRadius:Math.max(n*.85,3),seed:c*1.6180339,fromClick:e}),this.drops.length>ht&&this.drops.shift(),this.lastSpawnX=this.x,this.lastSpawnY=this.y}step(e,t,i){const s=Math.min(Math.max(e,.001),.08);this.simTime+=s;const n=Math.min(Math.max(t.smoothing,.02),.99),u=1-Math.pow(1-n,s*60),c=this.x,o=this.y;this.x+=(this.targetX-this.x)*u,this.y+=(this.targetY-this.y)*u,this.weight+=(this.targetWeight-this.weight)*u,this.targetWeight===0&&this.weight<.002&&(this.weight=0),this.clickPulseHold>0&&(this.clickPulseHold=Math.max(0,this.clickPulseHold-s));const h=this.pointerDown||this.clickPulseHold>0?1:0,l=h>this.clickWeight?1-Math.exp(-s*28):1-Math.exp(-s*6.5);this.clickWeight+=(h-this.clickWeight)*l,h===0&&this.clickWeight<.002&&(this.clickWeight=0);const g=this.x-c,p=this.y-o,d=Math.hypot(g,p);if(this.vx=g/s,this.vy=p/s,this.weight>.001){this.travel+=d*this.weight;const w=Math.min(d/Math.max(s*45,1e-4),1.5)*this.weight;this.energy=Math.min(1.5,this.energy*Math.exp(-s*2.4)+w*s*3.8)}else this.energy*=Math.exp(-s*2.8),this.energy<.001&&(this.energy=0);if(this.clickWeight>.001){this.clickTravel+=d*this.clickWeight;const w=(Math.min(d/Math.max(s*45,1e-4),1.5)+(this.pointerDown?.35:0))*this.clickWeight;this.clickEnergy=Math.min(1.5,this.clickEnergy*Math.exp(-s*2.4)+w*s*3.8)}else this.clickEnergy*=Math.exp(-s*2.8),this.clickEnergy<.001&&(this.clickEnergy=0);if(!i)this.diffRaw=0,this.diffOpen=0,this.diffPulseHold=0;else{this.diffPulseHold>0&&(this.diffPulseHold=Math.max(0,this.diffPulseHold-s));const w=this.pointerDown||this.diffPulseHold>0;if(w&&(this.targetWeight>.5||this.pointerDown))if(this.diffRaw<.02)this.clickOriginX=this.targetX,this.clickOriginY=this.targetY;else{const F=1-Math.exp(-s*18);this.clickOriginX+=(this.targetX-this.clickOriginX)*F,this.clickOriginY+=(this.targetY-this.clickOriginY)*F,Math.hypot(this.targetX-this.clickOriginX,this.targetY-this.clickOriginY)<=.02&&(this.clickOriginX=this.targetX,this.clickOriginY=this.targetY)}const m=1/Math.max(i.attackSec,.05),A=1/Math.max(i.decaySec,.15);if(w){this.diffRaw=Math.min(1,this.diffRaw+s*m);const F=1-this.diffRaw;this.diffOpen=1-F*F*F}else this.diffRaw=Math.max(0,this.diffRaw-s*A),this.diffOpen=this.diffRaw*this.diffRaw*(3-2*this.diffRaw)}this.spawnCooldown=Math.max(0,this.spawnCooldown-s),this.clickSpawnCooldown=Math.max(0,this.clickSpawnCooldown-s);const a=t.behavior;a!==this.lastBehavior&&(this.drops.length=0,this.lastBehavior=a);const v=Math.max(t.life,.35),b=Math.max(t.speed,.1),L=Math.max(a==="radiate"?.32/Math.max(b,.35):.1,v/21);if(this.pendingClickBurst&&(this.pendingClickBurst=!1,this.spawnDrop(!0,a,v,b,t.radius),this.clickSpawnCooldown=L),this.pointerDown&&this.clickWeight>.14&&this.clickSpawnCooldown<=0&&(this.spawnDrop(!0,a,v,b,t.radius),this.clickSpawnCooldown=L),this.weight>.14&&!this.pointerDown){const w=Math.hypot(this.x-this.lastSpawnX,this.y-this.lastSpawnY),m=Math.max(t.radius*.28,2.8),A=(a==="radiate"||a==="buoyant")&&this.weight>.35;this.spawnCooldown<=0&&(A||w>=m||this.energy>.1)&&(this.spawnDrop(!1,a,v,b,t.radius),this.spawnCooldown=L)}let S=0,D=0;this.snapshot.trailIds.length=0;for(let w=0;w<this.drops.length;w++){const m=this.drops[w];if(m.age+=s,m.age>=m.life)continue;const A=m.age/m.life,F=$t(0,.12,A),C=(1-A)*(1-A);let I=m.baseRadius,P=F*C;if(a==="buoyant"){m.vy=Math.min(m.vy+15*b*s,25*b);const N=Math.sin(m.age*1.75*b+m.seed*6.283)*2.6*b;m.x+=(m.vx+N)*s,m.y+=m.vy*s,m.vx*=Math.exp(-s*2.8);const H=.86+.22*Math.sin(A*Math.PI)-.18*A;I=Math.max(m.baseRadius*H,2.5)}else if(a==="radiate"){const N=Math.max(t.radius*1.05,22)*b;I=1.5+m.age*N,P=$t(0,.1,A)*Math.pow(1-A,1.35)}else{const N=m.age*7*b+m.seed*10,H=Math.floor(N),k=$t(0,1,N-H),x=(bi(Qe(H*17.3+m.seed),Qe((H+1)*17.3+m.seed),k)-.5)*20*b,R=(bi(Qe(H*31.7+m.seed*2.1),Qe((H+1)*31.7+m.seed*2.1),k)-.5)*20*b-5*b;m.x+=(x+m.vx)*s,m.y+=(R+m.vy)*s;const M=Math.exp(-s*4);m.vx*=M,m.vy*=M;const _=.72+.28*Math.sin(m.age*10*b+m.seed*9);I=m.baseRadius*(.65+.35*(1-A)),P*=_}if(this.drops[S++]=m,P>.004&&D<ht){const N=this.snapshotTrails[D++];N[0]=m.x,N[1]=m.y,N[2]=m.fromClick?-I:I,N[3]=P,this.snapshot.trailIds.push(m.id)}}return this.drops.length=S,this.syncSnapshot(D)}getSnapshot(){return this.syncSnapshot(this.snapshot.trailIds.length)}syncSnapshot(e){const t=this.snapshot;t.x=this.x,t.y=this.y,t.vx=this.vx,t.vy=this.vy,t.hoverWeight=this.weight,t.clickWeight=this.clickWeight,t.bothWeight=Math.min(1,Math.max(this.weight,this.clickWeight)),t.energy=this.energy,t.clickEnergy=this.clickEnergy,t.travel=this.travel,t.clickTravel=this.clickTravel,t.simTime=this.simTime,t.trails.length=e;for(let i=0;i<e;i++)t.trails[i]=this.snapshotTrails[i];return t.trailIsRing=this.lastBehavior==="radiate",t.diffractionOpen=this.diffOpen,t.clickOrigin[0]=this.clickOriginX,t.clickOrigin[1]=this.clickOriginY,t}}const ft=Math.PI/180,Ri=180/Math.PI,Ct=Math.PI*2,Mi=.025,er=.1,tr=.5*36/100,St=[1,0,1,0];function yi(r){return(r+er)*tr}function Ai(r,e,t,i,s){if(Math.abs(r)<=1e-6&&Math.abs(e)<=1e-6&&Math.abs(t)<=1e-6&&Math.abs(i)<=1e-6){s[0]=1,s[1]=0,s[2]=1,s[3]=0;return}const n=Math.cos(t),u=Math.sin(t),c=Math.cos(i),o=Math.sin(i),h=Math.cos(r),l=Math.sin(r),g=Math.cos(e),p=Math.sin(e),d=u*g,a=u*p,v=n*h-d*l,b=n*l+d*h,L=n*c*p+o*g,S=u*o,D=-n*o,w=c,m=D*g-w*p,A=D*p+w*g,F=S*h-m*l,C=S*l+m*h,I=Math.hypot(F,C);if(I<=1e-6){const M=Math.hypot(v,b);M>1e-6?(s[0]=v/M,s[1]=b/M):(s[0]=1,s[1]=0),s[2]=1,s[3]=0;return}let P=-C/I,N=F/I,H=a/I,k=L/I;k<0&&(P=-P,N=-N,k=-k,H=-H);const x=Math.atan2(H,k),R=A<0?-x:x;s[0]=P,s[1]=N,s[2]=Math.max(Math.abs(A),Mi),s[3]=Math.abs(R)<=1e-5?0:R}function Vt(r,e,t,i=0){const{style:s,workingRings:n}=r,u=s.rings,c=u.length,o=s.rotate,h=Math.max(s.loopDuration,.5),l=e/h,g=Math.min(1,Math.max(-1,i/90))*Math.abs(t),p=Math.cos(t),d=Math.sin(t),a=Math.cos(g),v=Math.sin(g),b=Math.abs(p),L=a,S=d*v,D=p,w=o?o.locus[0]:0,m=o?o.locus[1]:0,A=o?Math.min(Math.max(o.stagger,0),1):0,F=o&&o.spinMode!=="off"?o.flipPhaseOffset:0;for(let C=0;C<c;C++){const I=u[C],P=n[C];let N=0,H=0,k=I.center[0],x=I.center[1],R=I.fieldCenter[0],M=I.fieldCenter[1],_=I.fieldCenter[2];if(o){const ze=c>1?C/c*A:0;if(N=o.baseAngleDeg*ft,o.spinMode==="spin"?N+=(l*o.spinSpeed+ze)*Ct:o.spinMode==="wobble"&&(N+=Math.sin((l*o.spinSpeed+ze)*Ct)*o.spinAmplitudeDeg*ft),H=o.baseTiltDeg*ft,o.flipMode==="flip"?H+=(l*o.flipSpeed+F+ze)*Ct:o.flipMode==="wobble"&&(H+=Math.sin((l*o.flipSpeed+F+ze)*Ct)*o.flipAmplitudeDeg*ft),Math.abs(N)>1e-6||Math.abs(H)>1e-6){const U=Math.cos(N),ee=Math.sin(N),Re=Math.cos(H),Ce=Math.sin(H),q=k-w,te=(x-m)*Re;if(k=w+q*U-te*ee,x=m+q*ee+te*U,o.moveField){const G=R-w,J=M-m,Fe=_,Pe=J*Re-Fe*Ce,De=J*Ce+Fe*Re;R=w+G*U-Pe*ee,M=m+G*ee+Pe*U,_=De}}}Ai(N,H,I.rotationDeg*ft,I.tiltDeg*ft,St);const E=St[0],j=St[1],Q=St[2],Z=I.radius,re=Z*E,z=Z*j,$=-Z*Q*j,se=Z*Q*E,ae=L*re,he=S*re+D*z,ge=L*$,oe=S*$+D*se,le=ae*ae+ge*ge,ue=he*he+oe*oe,ce=ae*he+ge*oe,Ue=le+ue,T=le-ue,fe=Math.hypot(T,2*ce),Le=Math.sqrt(Math.max(.5*(Ue+fe),1e-8)),de=Math.sqrt(Math.max(.5*(Ue-fe),0)),Te=Math.min(1,Math.max(de/Le,Mi)),Oe=fe>1e-9?.5*Math.atan2(2*ce,T):0;P.radius=Le,P.rotationDeg=Oe*Ri,P.tiltDeg=Math.acos(Te)*Ri,P.center[0]=k*a,P.center[1]=k*d*v+x*p;const ne=R*a+_*v,be=M,We=-R*v+_*a;P.fieldCenter[0]=ne,P.fieldCenter[1]=be*p-We*d,P.fieldCenter[2]=be*d+We*p}r.shapeShiftAmount=s.shapeShift?s.shapeShift.amount*b:0}const xt=Math.PI/180,Je=Math.PI*2;function ir(r){return r-Math.floor(r)}function qt(r){const e=Math.sin(r*127.1+311.7)*43758.5453123;return e-Math.floor(e)}function Zt(r){return r==="click"?1:r==="both"?2:0}function Yt(r,e){return r==="click"?e.clickWeight:r==="both"?e.bothWeight:e.hoverWeight}function ar(r,e){return r==="click"?e.clickEnergy:r==="both"?Math.max(e.energy,e.clickEnergy):e.energy}function rr(r,e){return r==="click"?e.clickTravel:r==="both"?e.travel+e.clickTravel*.5:e.travel}function sr(r,e,t,i){const s=Math.min(Math.max(r.luminosity,0),1),n=Number.isFinite(r.hueShiftDeg)?r.hueShiftDeg:0;if(s<=1e-4&&Math.abs(n)<=.05||t<=1e-4){i[0]=1,i[1]=1,i[2]=0,i[3]=0;return}const u=Math.min(Math.max(r.rate,.5),60),c=Math.min(Math.max(r.randomness,0),1),o=e*u*2,h=Math.floor(o),l=o-h,g=Math.min(Math.max((u-4)/20,0),1),p=Math.sin(e*u*Je),d=1.2+g*5,a=Math.tanh(p*d)/Math.tanh(d),v=h%2===0?1:-1,b=Math.min(Math.max((u-18)/14,0),1),L=a*(1-b)+v*b,S=qt(h)*2-1,D=qt(h+1)*2-1,w=S+(D-S)*(l*l*(3-2*l)),m=Math.min(Math.max((u-6)/16,0),1);let A=w*(1-m)+S*m;qt(h*17+31)<c*.32&&(A=-1);const F=L*(1-c)+A*c,C=Math.min(Math.max(F*.5+.5,0),1),I=s*t,P=Math.max(0,1-I+C*(I*1.35)),N=n*C*t*xt;i[0]=P,i[1]=Math.cos(N),i[2]=Math.sin(N),i[3]=1}function nr(){return{id:"",center:[0,0],radius:0,rotationDeg:0,tiltDeg:0,arcRadius:.05,arcStartDeg:0,arcEndDeg:30,pullZ:0,fieldCenter:[0,0,0],fieldSize:50,fieldInnerOffset:.5,fieldPower:3,intensity:0}}function or(){return{rings:Array.from({length:me},nr),ringCount:0,ringXform:Array.from({length:me},()=>[1,0,1,0]),interLightGradParams:[0,0,0,0],lightGradArea:[18,.55,0,0],lumAnimParams:[0,0,.08,.35],lumAnimTime:[0,0,0,0],lumInterParams:[0,.08,.35,0],ringLumWave:new Float32Array(me),interRingLumWave:new Float32Array(me),ringFlicker:Array.from({length:me},()=>[1,1,0,0]),fieldA:Array.from({length:me},()=>[0,0,0]),fieldB:Array.from({length:me},()=>[0,0,0]),hasTwinField:!1,particles:new Float32Array(it*4),particleCount:0,trails:new Float32Array(ht*4),trailCount:0,noiseStrength:0,noiseDrift:[0,0],noisePhase:0,mouseMask:[0,0,24,0],mouseTriggerWeights:[0,0,0,0],mouseEffect:[0,0,0,5],fluidTriggerWeight:0,diffractionOpen:0,diffractionOriginWorld:[0,0]}}const Ze=[1,1,0,0];function Kt(r,e,t,i){const{style:s,workingRings:n,shapeShiftAmount:u}=r,c=s.interact,o=Math.max(s.loopDuration,.5),h=e/o,l=Math.min(n.length,me);i.ringCount=l;const g=t.x,p=t.y,d=t.hoverWeight,a=t.clickWeight,v=t.bothWeight,b=t.simTime,L=Math.max(c.residual.radius,3),S=Math.min(t.trails.length,ht);i.trailCount=S;for(let x=0;x<S;x++){const R=t.trails[x],M=x*4;i.trails[M+0]=R[0],i.trails[M+1]=R[1],i.trails[M+2]=R[2],i.trails[M+3]=R[3]}for(let x=0;x<l;x++){const R=n[x],M=i.rings[x];M.id=R.id,M.center[0]=R.center[0],M.center[1]=R.center[1],M.radius=R.radius,M.rotationDeg=R.rotationDeg,M.tiltDeg=R.tiltDeg,M.arcRadius=R.arcRadius,M.arcStartDeg=R.arcStartDeg,M.arcEndDeg=R.arcEndDeg,M.pullZ=R.pullZ,M.fieldCenter[0]=R.fieldCenter[0],M.fieldCenter[1]=R.fieldCenter[1],M.fieldCenter[2]=R.fieldCenter[2],M.fieldSize=R.fieldSize,M.fieldInnerOffset=R.fieldInnerOffset,M.fieldPower=R.fieldPower,M.intensity=R.intensity}if(s.shapeShift&&u>0&&l>0){const x=s.shapeShift;for(let R=0;R<l;R++){const M=l===1?1:R/(l-1);if(Math.abs(M)<1e-6)continue;const _=(h*x.speed+M*x.phaseSpread)*Je,E=Math.cos(_)*u*M,j=Math.sin(_)*u*M;if(Math.abs(E)<1e-6&&Math.abs(j)<1e-6)continue;const Q=i.rings[R];Q.center[0]+=E,Q.center[1]+=j,x.moveField&&(Q.fieldCenter[0]+=E,Q.fieldCenter[1]+=j)}}for(let x=0;x<l;x++){const R=i.rings[x];Ai(0,0,R.rotationDeg*xt,R.tiltDeg*xt,i.ringXform[x])}const D=c.lightGradient;D&&D.amount>.001?(i.interLightGradParams[0]=1,i.interLightGradParams[1]=Math.min(Math.max(D.amount,0),1),i.interLightGradParams[2]=Zt(D.trigger),i.interLightGradParams[3]=0,i.lightGradArea[0]=Math.max(D.interactRadius,2),i.lightGradArea[1]=Math.min(Math.max(D.interactSoftness,.05),1),i.lightGradArea[2]=0,i.lightGradArea[3]=0):(i.interLightGradParams[0]=0,i.interLightGradParams[1]=0,i.interLightGradParams[2]=0,i.interLightGradParams[3]=0);const w=s.luminance;if(i.ringLumWave.fill(0),w&&w.amount>.001){const x=Math.max(w.amount,0),R=Math.max(w.speed,0),M=Math.min(Math.max(w.stagger,0),1);i.lumAnimParams[0]=1,i.lumAnimParams[1]=x,i.lumAnimParams[2]=.08,i.lumAnimParams[3]=.35;for(let _=0;_<l;_++){const E=l>1?_/l*M:0,j=(h*R+E+w.phaseOffset)*Je;i.ringLumWave[_]=.5+.5*Math.sin(j)}}else i.lumAnimParams[0]=0,i.lumAnimParams[1]=0;const m=c.luminance;i.interRingLumWave.fill(0);let A=0;if(m&&m.amount>.001){const x=Math.max(m.amount,0),R=m.mode==="wave"?1:m.mode==="noise"?2:0,M=Math.max(m.speed,0),_=rr(m.trigger,t)/60;if(R===1){const E=Math.min(Math.max(m.stagger,0),1),j=b/o*M+_*.35*(M>.001?1:0)+m.phaseOffset;for(let Q=0;Q<l;Q++){const Z=l>1?Q/l*E:0;i.interRingLumWave[Q]=.5+.5*Math.sin((j+Z)*Je)}}else R===2&&(A=b/o*M*2.5+_*1.5+m.phaseOffset*6);i.lumAnimTime[0]=0,i.lumAnimTime[1]=x,i.lumAnimTime[2]=Zt(m.trigger),i.lumAnimTime[3]=0,i.lumInterParams[0]=R,i.lumInterParams[1]=Math.max(m.noiseScale,.005),i.lumInterParams[2]=Math.min(Math.max(m.noiseContrast,0),.98),i.lumInterParams[3]=A}else i.lumAnimTime[0]=0,i.lumAnimTime[1]=0,i.lumAnimTime[2]=0,i.lumAnimTime[3]=0,i.lumInterParams[0]=0,i.lumInterParams[3]=0;if(c.flicker){const x=Yt(c.flicker.trigger,t);sr(c.flicker,b,x,Ze)}else Ze[0]=1,Ze[1]=1,Ze[2]=0,Ze[3]=0;for(let x=0;x<l;x++){const R=i.ringFlicker[x];R[0]=Ze[0],R[1]=Ze[1],R[2]=Ze[2],R[3]=Ze[3]}if(s.translate){i.hasTwinField=!0;const x=s.translate.directionDeg*xt,R=Math.cos(x),M=Math.sin(x),_=Math.max(s.translate.spacing,20),E=ir(h*Math.max(.25,s.translate.speed)),j=E*_,Q=(E-1)*_;for(let Z=0;Z<l;Z++){const re=i.rings[Z].fieldCenter;i.fieldA[Z][0]=re[0]+R*j,i.fieldA[Z][1]=re[1]+M*j,i.fieldA[Z][2]=re[2],i.fieldB[Z][0]=re[0]+R*Q,i.fieldB[Z][1]=re[1]+M*Q,i.fieldB[Z][2]=re[2]}}else{i.hasTwinField=!1;for(let x=0;x<l;x++){const R=i.rings[x].fieldCenter;i.fieldA[x][0]=R[0],i.fieldA[x][1]=R[1],i.fieldA[x][2]=R[2],i.fieldB[x][0]=0,i.fieldB[x][1]=0,i.fieldB[x][2]=0}}if(s.noise){const x=s.noise.directionDeg*xt;i.noiseStrength=s.noise.strength,i.noiseDrift[0]=Math.cos(x)*s.noise.moveSpeed*e,i.noiseDrift[1]=Math.sin(x)*s.noise.moveSpeed*e,i.noisePhase=s.noise.evolutionSpeed*e}else i.noiseStrength=0,i.noiseDrift[0]=0,i.noiseDrift[1]=0,i.noisePhase=0;let F=0;const C=i.particles,I=s.particles;if(I&&I.strength>0&&l>0){const x=Math.min(Math.max(I.count,1),it),R=Math.max(I.speed,0);for(let M=0;M<x;M++){const _=i.rings[M%l],E=Qe(M*13.7+1.3),j=Qe(M*29.3+5.1),Q=M%2===0?1:-1,Z=E*Je+Q*h*R*Je,re=(j-.5)*2.2,z=F++*4;C[z+0]=_.center[0]+Math.cos(Z)*(_.radius+re),C[z+1]=_.center[1]+Math.sin(Z)*(_.radius+re),C[z+2]=I.radius,C[z+3]=I.strength}}const P=c.particles;if(P&&P.strength>0&&l>0&&F<it){const x=Yt(P.trigger,t);if(x>.004||S>0){const R=ar(P.trigger,t),M=P.trigger==="click",_=it-F,E=Math.min(Math.max(P.count,1),_),j=Math.max(P.speed,0),Q=b/o,Z=Math.max(L*.58,5),re=($,se,ae,he,ge,oe)=>{if(F>=it)return;const le=Qe($*13.7+1.3),ue=Qe($*29.3+5.1),ce=$%2===0?1:-1,Ue=le*Je+ce*Q*j*Je,T=ge*(.45+.45*ue),fe=F++*4;C[fe+0]=se+Math.cos(Ue)*T,C[fe+1]=ae+Math.sin(Ue)*T,C[fe+2]=P.radius,C[fe+3]=P.strength*he*oe};if(x>.004){const $=Math.max(1,Math.min(E,Math.ceil(E*.5))),se=.9+.2*R;for(let ae=0;ae<$;ae++)re(ae,g,p,x,Z,se)}const z=E<=4?3:E<=12?2:1;for(let $=0;$<S&&F<it;$++){const se=t.trails[$];if(M&&se[2]>=0)continue;const ae=$<t.trailIds.length?t.trailIds[$]:$;if(ae%z!==0||se[3]<=.004)continue;const he=Math.max(Math.min(Math.abs(se[2])*.55,Z*1.25),3.5);re(1e3+ae,se[0],se[1],se[3],he,1)}}}i.particleCount=F;const N=c.blur;i.mouseMask[0]=g,i.mouseMask[1]=p,i.mouseMask[2]=L,i.mouseMask[3]=v,i.mouseTriggerWeights[0]=d,i.mouseTriggerWeights[1]=a,i.mouseTriggerWeights[2]=v,i.mouseTriggerWeights[3]=N?Zt(N.trigger):0;const H=Math.max(L*.45,5),k=t.trailIsRing?1:0;if(N){const x=N.mode==="diffuse"?1:-1;i.mouseEffect[0]=N.strength*x,i.mouseEffect[1]=N.strength*.85*x,i.mouseEffect[2]=k,i.mouseEffect[3]=H}else i.mouseEffect[0]=0,i.mouseEffect[1]=0,i.mouseEffect[2]=k,i.mouseEffect[3]=H;i.fluidTriggerWeight=c.viscousFluid?Yt(c.viscousFluid.trigger,t):0,c.diffraction&&t.diffractionOpen>.002?(i.diffractionOpen=t.diffractionOpen,i.diffractionOriginWorld[0]=t.clickOrigin[0],i.diffractionOriginWorld[1]=t.clickOrigin[1]):(i.diffractionOpen=0,i.diffractionOriginWorld[0]=0,i.diffractionOriginWorld[1]=0)}const Tt=Math.PI*.5,Xe=Math.PI,lr=180/Xe,ur=1/240;function Fi(r,e){const t=Math.min(1,Math.max(0,Number.isFinite(r)?r:.8));if(t<.5){const s=t*2,n=1/3+(.5-1/3)*s,u=1/3*(1-s);e[0]=n,e[1]=u,e[2]=1-n,e[3]=1-u;return}const i=t<=.95?t:.95+(t-.95)/.05*.03;e[0]=i,e[1]=0,e[2]=1-i,e[3]=1}const He=[.8,0,.2,1];function jt(r,e=.8,t={y:0,dydx:0}){const i=Math.min(1,Math.max(0,r));if(e<=1e-6)return t.y=i,t.dydx=1,t;Fi(e,He);const s=He[0],n=He[1],u=He[2],c=He[3];let o=0,h=1;for(let v=0;v<36;v++){const b=.5*(o+h),L=1-b;3*L*L*b*s+3*L*b*b*u+b*b*b<i?o=b:h=b}const l=.5*(o+h),g=1-l,p=3*g*g*l*n+3*g*l*l*c+l*l*l,d=3*g*g*s+6*g*l*(u-s)+3*l*l*(1-u),a=3*g*g*n+6*g*l*(c-n)+3*l*l*(1-c);return t.y=p,t.dydx=d>1e-9?a/d:0,t}function bt(r,e=.8){const t=Math.min(1,Math.max(0,r));if(e<=1e-6)return t;Fi(e,He);const i=He[0],s=He[1],n=He[2],u=He[3];let c=0,o=1;for(let g=0;g<36;g++){const p=.5*(c+o),d=1-p;3*d*d*p*s+3*d*p*p*u+p*p*p<t?c=p:o=p}const h=.5*(c+o),l=1-h;return 3*l*l*h*i+3*l*h*h*n+h*h*h}function cr(r){const e=(r%1+1)%1;return e<.5?e*Xe:(e-1)*Xe}function Rt(r){const e=Math.min(Tt-1e-6,Math.max(-Tt,r));return e>=0?e/Xe:1+e/Xe}class hr{constructor(e={}){f(this,"elementCount"),f(this,"cycleDurationSec"),f(this,"easeInfluence"),f(this,"holdDamping"),f(this,"holdPullStiffness"),f(this,"snapGuardStartRad",70*Xe/180),f(this,"snapGuardWallRad",86.5*Xe/180),f(this,"snapGuardStrength",48),f(this,"resumeBlendRate"),f(this,"minForwardResumeOmega",.085),f(this,"activeIndex",0),f(this,"mode","auto"),f(this,"phase",0),f(this,"theta",0),f(this,"omega",0),f(this,"snapCount",0),f(this,"isHeld",!1),f(this,"easeScratch",{y:0,dydx:0}),f(this,"snapshot",{activeIndex:0,phase:0,theta:0,thetaDeg:0,omega:0,mode:"auto",isHeld:!1,didSnap:!1,snapCount:0,uprightFactor:1}),this.elementCount=Math.max(1,e.elementCount??3),this.cycleDurationSec=Math.max(1,e.cycleDurationSec??4.4),this.easeInfluence=Math.min(1,Math.max(0,e.easeInfluence??.8)),this.holdDamping=e.holdDamping??2.7,this.holdPullStiffness=e.holdPullStiffness??1.85,this.resumeBlendRate=e.resumeBlendRate??6}setElementCount(e,t=!1){this.elementCount=Math.max(1,e),(t||this.activeIndex>=this.elementCount)&&this.reset()}reset(){this.activeIndex=0,this.mode="auto",this.phase=0,this.theta=0,this.omega=0,this.isHeld=!1}getCurveOmegaAtPhase(e){return jt(e,this.easeInfluence,this.easeScratch),this.easeScratch.dydx*Xe/this.cycleDurationSec}press(){this.isHeld||(this.isHeld=!0,this.mode="held")}release(){this.isHeld&&(this.isHeld=!1,this.mode="resuming")}step(e){const t=Math.min(Math.max(e,0),.1);let i=!1;if(t>0)if(this.mode==="auto")i=this.stepAuto(t);else{const s=Math.max(1,Math.ceil(t/ur)),n=t/s;for(let u=0;u<s;u++)this.mode==="held"?this.substepHeld(n):this.mode==="resuming"?this.substepResuming(n)&&(i=!0):this.stepAuto(n)&&(i=!0)}return this.getSnapshot(i)}stepAuto(e){const t=this.phase;let i=t+e/this.cycleDurationSec,s=!1;for(;i>=1;)t<.5&&(this.activeIndex=(this.activeIndex+1)%this.elementCount,this.snapCount+=1,s=!0),i-=1;return!s&&t<.5&&i>=.5&&(this.activeIndex=(this.activeIndex+1)%this.elementCount,this.snapCount+=1,s=!0),this.phase=i,jt(this.phase,this.easeInfluence,this.easeScratch),this.theta=cr(this.easeScratch.y),this.omega=this.easeScratch.dydx*Xe/this.cycleDurationSec,s}substepHeld(e){let t=-this.holdPullStiffness*this.theta-this.holdDamping*this.omega;if(this.theta>this.snapGuardStartRad&&this.omega>0){const i=Math.max(1e-4,this.snapGuardWallRad-this.snapGuardStartRad),s=Math.min(1,(this.theta-this.snapGuardStartRad)/i);t-=this.snapGuardStrength*s*s*(1+this.omega*1.6)}if(this.theta<-this.snapGuardStartRad&&this.omega<0){const i=Math.max(1e-4,this.snapGuardWallRad-this.snapGuardStartRad),s=Math.min(1,(-this.theta-this.snapGuardStartRad)/i);t+=this.snapGuardStrength*s*s*(1+-this.omega*1.6)}this.omega+=t*e,this.theta+=this.omega*e,this.theta>this.snapGuardWallRad?(this.theta=this.snapGuardWallRad,this.omega>0&&(this.omega=0)):this.theta<-this.snapGuardWallRad&&(this.theta=-this.snapGuardWallRad,this.omega<0&&(this.omega=0))}substepResuming(e){const t=bt(Rt(this.theta),this.easeInfluence),i=this.getCurveOmegaAtPhase(t),s=this.theta>=-.02&&this.theta<.04?Math.max(i,this.minForwardResumeOmega):Math.max(i,.04),n=1-Math.exp(-this.resumeBlendRate*e);if(this.omega+=(s-this.omega)*n,this.theta+=this.omega*e,this.theta>=Tt)return this.theta-=Xe,this.activeIndex=(this.activeIndex+1)%this.elementCount,this.snapCount+=1,this.phase=bt(Rt(this.theta),this.easeInfluence),this.mode="auto",!0;this.theta<-Tt&&(this.theta=-Tt,this.omega<0&&(this.omega=0));const u=bt(Rt(this.theta),this.easeInfluence),c=this.getCurveOmegaAtPhase(u);return this.omega>0&&c>=this.minForwardResumeOmega*.9&&Math.abs(this.omega-c)<.035&&(this.phase=u,this.mode="auto"),!1}getSnapshot(e=!1){const t=this.snapshot;return t.activeIndex=this.activeIndex,t.phase=this.mode==="auto"?this.phase:bt(Rt(this.theta),this.easeInfluence),t.theta=this.theta,t.thetaDeg=this.theta*lr,t.omega=this.omega,t.mode=this.mode,t.isHeld=this.isHeld,t.didSnap=e,t.snapCount=this.snapCount,t.uprightFactor=Math.abs(Math.cos(this.theta)),t}}const at="http://www.w3.org/2000/svg",fr=Math.PI/180,Pi="#FFFFFF",Et="'Google Sans Flex', 'Google Sans', 'Product Sans', -apple-system, BlinkMacSystemFont, sans-serif",Lt="500",dt=192,wi=95.9915,dr=95.9961,Ci=6.98364,Qt=227.419,Si=160,Ei=128,Li=.716,Di=-7.955,Ii=-.0336,mr=.0475,gr="M165.715 86.5662C152 80.6623 140 72.5629 129.71 62.278C119.425 51.9931 111.325 39.9881 105.421 26.2731C103.155 21.0169 101.334 15.6139 99.9375 10.0743C99.4822 8.26315 97.8583 6.98828 95.9915 6.98828C94.1247 6.98828 92.5008 8.26315 92.0455 10.0743C90.6492 15.6139 88.828 21.0118 86.5615 26.2731C80.6577 39.9881 72.5583 51.9931 62.2733 62.278C51.9884 72.5629 39.9834 80.6623 26.2685 86.5662C21.0122 88.8326 15.6092 90.6538 10.0696 92.0501C8.25851 92.5054 6.98364 94.1294 6.98364 95.9961C6.98364 97.8629 8.25851 99.4868 10.0696 99.9421C15.6092 101.338 21.0072 103.16 26.2685 105.426C39.9834 111.33 51.9834 119.429 62.2733 129.714C72.5633 139.999 80.6577 152.004 86.5615 165.719C88.828 170.975 90.6492 176.378 92.0455 181.918C92.5008 183.729 94.1247 185.004 95.9915 185.004C97.8583 185.004 99.4822 183.729 99.9375 181.918C101.334 176.378 103.155 170.98 105.421 165.719C111.325 152.004 119.425 140.004 129.71 129.714C139.995 119.429 152 111.33 165.715 105.426C170.971 103.16 176.374 101.338 181.913 99.9421C183.725 99.4868 184.999 97.8629 184.999 95.9961C184.999 94.1294 183.725 92.5054 181.913 92.0501C176.374 90.6538 170.976 88.8326 165.715 86.5662Z";function ki(r,e){return e==="none"?null:e==="brand"?"Gemini":r.name?`Gemini ${r.name}`:"Gemini"}function pr(r){const e=[],t=/\S+/g;let i;for(;(i=t.exec(r))!==null;)e.push({text:i[0],start:i.index});return e}function vr(r,e,t,i){if(!e)return 0;const s=r.measureText(e).width;return i?s:s+e.length*t}function _i(r,e){if(!e)return 0;r.textContent=e;const t=r.getComputedTextLength();return Number.isFinite(t)&&t>0?t:0}function xr(r,e,t){const i=Ei/Li,s=Ii*i,n=pr(r);if(!e){const m=i*.5,A=Qt+Di,F=Qt+r.length*m;return{viewBoxWidth:Math.max(dt,F+Ci),viewBoxHeight:dt,fontSize192:i,letterSpacing192:s,textBaselineY192:Si,words:n.map(C=>({text:C.text,x192:A+C.start*m}))}}const u=typeof e.letterSpacing=="string";e.save(),e.textBaseline="alphabetic",e.textAlign="left";const c=200;e.font=`${Lt} ${c}px ${Et}`,u&&(e.letterSpacing="0px");const o=e.measureText("N"),h=typeof o.actualBoundingBoxAscent=="number"&&o.actualBoundingBoxAscent>0?o.actualBoundingBoxAscent/c:Li,l=Ei/h,g=Ii*l;e.font=`${Lt} ${l}px ${Et}`,u&&(e.letterSpacing=`${g.toFixed(4)}px`);const p=e.measureText(r);t&&(t.setAttribute("font-family",Et),t.setAttribute("font-size",l.toFixed(3)),t.setAttribute("font-weight",Lt),t.setAttribute("letter-spacing",`${g.toFixed(3)}px`),t.setAttribute("text-rendering","geometricPrecision"));const d=typeof p.actualBoundingBoxLeft=="number"&&Number.isFinite(p.actualBoundingBoxLeft)?p.actualBoundingBoxLeft:Di,a=typeof p.actualBoundingBoxRight=="number"&&p.actualBoundingBoxRight>0?p.actualBoundingBoxRight:p.width,v=t?_i(t,r):0,b=v>0?Math.max(0,v-(u?p.width-a:0)):u?a:a+Math.max(0,r.length-1)*g,L=Qt+d,S=L+b,D=Math.max(dt,S+Ci),w=n.map(m=>{const A=r.slice(0,m.start),F=t&&A?_i(t,A):0,C=F>0?F:vr(e,A,g,u);return{text:m.text,x192:L+C}});return e.restore(),{viewBoxWidth:D,viewBoxHeight:dt,fontSize192:l,letterSpacing192:g,textBaselineY192:Si,words:w}}const rt=new Map;let Bi="";const Tr=64;function br(){if(typeof document>"u"||!document.fonts)return"none";let r=0;for(const e of document.fonts)e.status==="loaded"&&(r+=1);return`${document.fonts.size}:${r}`}function Ui(r,e){const t=br();t!==Bi&&(rt.clear(),Bi=t);const i=new Array(r.length),s=[];for(let o=0;o<r.length;o++){const h=`${e.isConnected?"c":"d"}|${r[o]}`,l=rt.get(h);l?i[o]=l:s.push(o)}if(s.length===0)return i;const n=document.createElement("div");n.className="ion-logo-measure",n.setAttribute("aria-hidden","true");const u=document.createElement("canvas");u.width=16,u.height=16,n.appendChild(u);let c=null;if(e.isConnected){const o=document.createElementNS(at,"svg");c=document.createElementNS(at,"text"),o.appendChild(c),n.appendChild(o),e.appendChild(n)}try{const o=u.getContext("2d");for(let h=0;h<s.length;h++){const l=s[h],g=r[l],p=`${e.isConnected?"c":"d"}|${g}`;let d=rt.get(p);if(!d){if(d=xr(g,o,c),rt.size>=Tr){const a=rt.keys().next().value;a!==void 0&&rt.delete(a)}rt.set(p,d)}i[l]=d}return i}finally{n.remove(),u.width=0,u.height=0}}function Rr(r){const e=document.createElementNS(at,"svg");e.setAttribute("viewBox",`0 0 ${r.viewBoxWidth.toFixed(3)} ${r.viewBoxHeight}`),e.setAttribute("overflow","visible"),e.setAttribute("fill","none");const t=document.createElementNS(at,"g");t.setAttribute("class","ion-logo-spark");const i=document.createElementNS(at,"path");return i.setAttribute("d",gr),i.setAttribute("fill",Pi),t.appendChild(i),e.appendChild(t),{svg:e,group:t}}function Mr(r,e){const t=document.createElementNS(at,"svg");t.setAttribute("viewBox",`0 0 ${e.viewBoxWidth.toFixed(3)} ${e.viewBoxHeight}`),t.setAttribute("overflow","visible"),t.setAttribute("fill","none");const i=document.createElementNS(at,"text");return i.setAttribute("x",r.x192.toFixed(3)),i.setAttribute("y",String(e.textBaselineY192)),i.setAttribute("fill",Pi),i.setAttribute("font-family",Et),i.setAttribute("font-size",e.fontSize192.toFixed(3)),i.setAttribute("font-weight",Lt),i.setAttribute("letter-spacing",`${e.letterSpacing192.toFixed(3)}px`),i.setAttribute("text-rendering","geometricPrecision"),i.textContent=r.text,t.appendChild(i),t}const yr={y:0,dydx:0};function Oi(r,e,t,i,s,n){const u=t.length;if(u===0){n.isActive=!1,n.slidePx=0,n.sparkRotateDeg=0;return}const c=r<.5,o=Math.min(.49,Math.max(.02,i)),h=.5-o,l=.5+o;let g;if(r<=h)g=0;else if(r>=l)g=1;else{const b=.5+(r-.5)/(2*o);g=jt(b,s,yr).y}if(c&&g<=1e-6||!c&&g>=1-1e-6){n.isActive=!1,n.slidePx=0,n.sparkRotateDeg=0;return}const p=t[e]??0;let d,a;if(c){const b=(e+1)%u;d=(t[b]??p)-p,a=g*d}else{const b=(e-1+u)%u,L=t[b]??p;d=p-L,a=-(1-g)*d}const v=d<0?-1:1;n.isActive=!0,n.slidePx=a,n.sparkRotateDeg=v*g*90}class Ar{constructor(e,t,i,s={}){f(this,"container"),f(this,"easeInfluence"),f(this,"sparkEase"),f(this,"wordmarkEase"),f(this,"halfWindow"),f(this,"disposed",!1),f(this,"cssW",1),f(this,"cssH",1),f(this,"activeIndex",0),f(this,"lastThetaDeg",0),f(this,"lastPhase",0),f(this,"lockupMode","full"),f(this,"slots",[]),f(this,"items",[]),f(this,"sparkRestOffsets",[]),f(this,"maxWords",0),f(this,"sparkScratch",{isActive:!1,slidePx:0,sparkRotateDeg:0}),f(this,"wordScratch",{isActive:!1,slidePx:0,sparkRotateDeg:0}),this.container=e,this.easeInfluence=s.easeInfluence??.8,this.sparkEase=s.sparkEase??.85,this.wordmarkEase=s.wordmarkEase??.95,this.halfWindow=s.sparkSpinHalfWindow??.1,this.setSlots(t,i)}setSlots(e,t){this.disposed||(this.slots=e,this.lockupMode=t,this.activeIndex=Math.min(this.activeIndex,Math.max(0,e.length-1)),this.rebuildDom(),this.applyDimensions(),this.update(this.activeIndex,this.lastThetaDeg,this.lastPhase,!0))}remeasure(){if(this.disposed||this.items.length===0)return;const e=this.items.map(s=>s.text),t=Ui(e,this.container);let i=!1;for(let s=0;s<this.items.length;s++)if(Math.abs(this.items[s].layout.viewBoxWidth-t[s].viewBoxWidth)>.05){i=!0;break}i&&(this.rebuildDomWithLayouts(e,t),this.applyDimensions(),this.update(this.activeIndex,this.lastThetaDeg,this.lastPhase,!0))}rebuildDom(){if(this.lockupMode==="none"){this.container.replaceChildren(),this.items=[],this.sparkRestOffsets=[],this.maxWords=0;return}const e=this.slots.map(i=>ki(i,this.lockupMode)??"Gemini"),t=Ui(e,this.container);this.rebuildDomWithLayouts(e,t)}rebuildDomWithLayouts(e,t){this.container.replaceChildren(),this.items=[],this.sparkRestOffsets=new Array(e.length).fill(0);let i=0;for(let s=0;s<e.length;s++){const n=e[s],u=t[s],c=document.createElement("div");c.className="ion-logo-lockup";const o=s===this.activeIndex,h=document.createElement("div");h.className="ion-logo-part ion-logo-part-spark",h.style.visibility=o?"visible":"hidden",h.style.transform="translate3d(0px, 0px, 0px)";const{svg:l,group:g}=Rr(u);h.appendChild(l),c.appendChild(h);const p={el:h,sparkGroup:g,visible:o,animating:!1,lastTransformStr:"translate3d(0px, 0px, 0px)",lastSparkTransformStr:""},d=u.words.map(a=>{const v=document.createElement("div");return v.className="ion-logo-part ion-logo-part-word",v.style.visibility=o?"visible":"hidden",v.style.transform="translate3d(0px, 0px, 0px)",v.appendChild(Mr(a,u)),c.appendChild(v),{el:v,sparkGroup:null,visible:o,animating:!1,lastTransformStr:"translate3d(0px, 0px, 0px)",lastSparkTransformStr:""}});d.length>i&&(i=d.length),this.container.appendChild(c),this.items.push({el:c,text:n,layout:u,sparkPart:p,wordParts:d})}this.maxWords=i}applyDimensions(){const e=Math.sqrt(this.cssW*this.cssH)*mr,t=e*(wi/dt);for(let i=0;i<this.items.length;i++){const s=this.items[i],n=e*(s.layout.viewBoxWidth/dt),u=e;this.sparkRestOffsets[i]=-n*.5+t,s.el.style.width=`${n.toFixed(2)}px`,s.el.style.height=`${u.toFixed(2)}px`}}resize(e,t){this.disposed||(this.cssW=Math.max(1,e||1),this.cssH=Math.max(1,t||1),this.items.length!==0&&(this.applyDimensions(),this.update(this.activeIndex,this.lastThetaDeg,this.lastPhase,!0)))}setPartAnimating(e,t){e.animating!==t&&(e.animating=t,e.el.classList.toggle("is-animating",t))}applyPartTransform(e,t,i,s){const n=t.isActive||s&&Math.abs(t.sparkRotateDeg)>1e-4;this.setPartAnimating(e,n);const u=t.isActive?`translate3d(${t.slidePx.toFixed(3)}px, 0px, 0px)`:"translate3d(0px, 0px, 0px)";if((i||e.lastTransformStr!==u)&&(e.lastTransformStr=u,e.el.style.transform=u),s&&e.sparkGroup){const c=Math.abs(t.sparkRotateDeg)>1e-4?`rotate(${t.sparkRotateDeg.toFixed(3)} ${wi} ${dr})`:"";(i||e.lastSparkTransformStr!==c)&&(e.lastSparkTransformStr=c,c?e.sparkGroup.setAttribute("transform",c):e.sparkGroup.removeAttribute("transform"))}}update(e,t,i,s=!1){if(this.disposed||this.items.length===0)return;this.activeIndex=e,this.lastThetaDeg=t;const n=typeof i=="number"&&Number.isFinite(i)?i:bt(Rt(t*fr),this.easeInfluence);this.lastPhase=n,Oi(n,e,this.sparkRestOffsets,this.halfWindow,this.sparkEase,this.sparkScratch),Oi(n,e,this.sparkRestOffsets,this.halfWindow,this.wordmarkEase,this.wordScratch);for(let u=0;u<this.items.length;u++){const c=this.items[u],o=u===e,h=c.sparkPart;h&&(h.visible!==o&&(h.visible=o,h.el.style.visibility=o?"visible":"hidden"),o?this.applyPartTransform(h,this.sparkScratch,s,!0):this.setPartAnimating(h,!1));for(let l=0;l<this.maxWords;l++){const g=c.wordParts[l];g&&(g.visible!==o&&(g.visible=o,g.el.style.visibility=o?"visible":"hidden"),o?this.applyPartTransform(g,this.wordScratch,s,!1):this.setPartAnimating(g,!1))}}}dispose(){this.disposed||(this.disposed=!0,this.items=[],this.sparkRestOffsets=[],this.container.replaceChildren())}}const Fr="",Pr=512,wr=256,Wi=me,Jt=4,Mt=.05,ei=0,Ni=30,zi=[.0694318442,.3300094782,.6699905218,.9305681558],Cr=[.1739274226,.3260725774,.3260725774,.1739274226],Gi=[0,.1739274226,.5,.8260725774,1],Xi=Math.PI/180,ti=ei*Xi,Hi=Ni*Xi,$i=Hi-ti,Sr=Mt*$i,Vi=.5*(ti+Hi),Er=Math.sin(Vi),Lr=Math.cos(Vi),et=zi.map(r=>ti+$i*r),Dt=.8,qi=Math.max(Dt*Dt,.0025),Zi=qi*qi,Dr=(Zi-1)*.5,Yi=(Dt+1)*(Dt+1)*.125,Ir=1-Yi,kr=xi*Ti*Zi*.25/Math.PI,_r=(1-Ti*xi)*Ya[0]/Math.PI,ii=12,ai=3,Br=wt[0]*wt[1]/(ii*ai),Ki=Math.min(Math.max(ja,.05),1),ji=Math.max((1/(Ki*Ki)-1)*1.2,0),Ur=(ji+2)*.5,Or=Ka*2,Qi=1+.15*2.1333,Wr=.48-.48*Qi,ri=48;function X(r){const e=r.toPrecision(9);return e.includes(".")||e.includes("e")||e.includes("E")?e:`${e}.0`}const Ji=`
+const float ARC_R = ${X(Mt)};
+const float STRIP_WIDTH = ${X(Sr)};
+const float SIN_MID_ARC = ${X(Er)};
+const float COS_MID_ARC = ${X(Lr)};
+const vec4 SC03 = vec4(${X(Math.sin(et[0]))}, ${X(Math.cos(et[0]))}, ${X(Math.sin(et[3]))}, ${X(Math.cos(et[3]))});
+const vec4 SC12 = vec4(${X(Math.sin(et[1]))}, ${X(Math.cos(et[1]))}, ${X(Math.sin(et[2]))}, ${X(Math.cos(et[2]))});
+`,Nr=`
+vec4 permute(vec4 x) { return mod(((x * 34.0) + 1.0) * x, 289.0); }
+vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+float snoise(vec3 v) {
+  const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
+  const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+  vec3 i  = floor(v + dot(v, C.yyy));
+  vec3 x0 = v - i + dot(i, C.xxx);
+  vec3 g = step(x0.yzx, x0.xyz);
+  vec3 l = 1.0 - g;
+  vec3 i1 = min(g.xyz, l.zxy);
+  vec3 i2 = max(g.xyz, l.zxy);
+  vec3 x1 = x0 - i1 + C.xxx;
+  vec3 x2 = x0 - i2 + C.yyy;
+  vec3 x3 = x0 - D.yyy;
+  i = mod(i, 289.0);
+  vec4 p = permute(permute(permute(
+             i.z + vec4(0.0, i1.z, i2.z, 1.0))
+           + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+           + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+  float n_ = 1.0 / 7.0;
+  vec3 ns = n_ * D.wyz - D.xzx;
+  vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+  vec4 x_ = floor(j * ns.z);
+  vec4 y_ = floor(j - 7.0 * x_);
+  vec4 x = x_ * ns.x + ns.yyyy;
+  vec4 y = y_ * ns.x + ns.yyyy;
+  vec4 h = 1.0 - abs(x) - abs(y);
+  vec4 b0 = vec4(x.xy, y.xy);
+  vec4 b1 = vec4(x.zw, y.zw);
+  vec4 s0 = floor(b0) * 2.0 + 1.0;
+  vec4 s1 = floor(b1) * 2.0 + 1.0;
+  vec4 sh = -step(h, vec4(0.0));
+  vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+  vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+  vec3 p0 = vec3(a0.xy, h.x);
+  vec3 p1 = vec3(a0.zw, h.y);
+  vec3 p2 = vec3(a1.xy, h.z);
+  vec3 p3 = vec3(a1.zw, h.w);
+  vec4 norm = taylorInvSqrt(vec4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
+  p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+  vec4 m = max(0.6 - vec4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
+  m = m * m;
+  return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
+}
+`,zr=`
+float ellipseHalfClosestQ1(float ax, float lySigned, float R, float invR, float ry, float sy) {
+  float e2R = R - ry * sy;
+  float cB = min(ax * invR, 1.0);
+  float sB = sqrt(max(1.0 - cB * cB, 0.0));
+  float ct;
+  float st;
+  if (lySigned >= 0.0) {
+    float hP2 = ax * ax * sy * sy + lySigned * lySigned;
+    float invHP = (hP2 > 1e-12) ? inversesqrt(hP2) : 0.0;
+    float cP = (hP2 > 1e-12) ? (ax * sy * invHP) : 0.0;
+    float sP = (hP2 > 1e-12) ? (lySigned * invHP) : 1.0;
+    vec2 eP = vec2(R * cP - ax, ry * sP - lySigned);
+    vec2 eB = vec2(R * cB - ax, ry * sB - lySigned);
+    bool useB = dot(eB, eB) < dot(eP, eP);
+    ct = useB ? cB : cP;
+    st = useB ? sB : sP;
+  } else {
+    vec2 eTip = vec2(R - ax, -lySigned);
+    vec2 eB = vec2(R * cB - ax, ry * sB - lySigned);
+    bool useB = dot(eB, eB) < dot(eTip, eTip);
+    ct = useB ? cB : 1.0;
+    st = useB ? sB : 0.0;
+  }
+  float g = ax * st - sy * lySigned * ct - e2R * st * ct;
+  float gp = ax * ct + sy * lySigned * st - e2R * (ct * ct - st * st);
+  float th0 = atan(st, ct);
+  float stepT = (gp > 1e-3) ? clamp(g / gp, -0.5, 0.5) : (sign(g) * 0.25);
+  float th = clamp(th0 - stepT, 0.0, PI * 0.5);
+  if (sy < 0.5) {
+    float c1 = cos(th);
+    float s1 = sin(th);
+    float g1 = ax * s1 - sy * lySigned * c1 - e2R * s1 * c1;
+    float gp1 = ax * c1 + sy * lySigned * s1 - e2R * (c1 * c1 - s1 * s1);
+    float step1 = (gp1 > 1e-3) ? clamp(g1 / gp1, -0.5, 0.5) : (sign(g1) * 0.2);
+    float th2 = clamp(th - step1, 0.0, PI * 0.5);
+    float c2 = cos(th2);
+    float s2 = sin(th2);
+    vec2 d0 = vec2(R * ct - ax, ry * st - lySigned);
+    vec2 d1 = vec2(R * c1 - ax, ry * s1 - lySigned);
+    vec2 d2 = vec2(R * c2 - ax, ry * s2 - lySigned);
+    float e0 = dot(d0, d0);
+    float e1 = dot(d1, d1);
+    float e2 = dot(d2, d2);
+    th = (e2 < e1 && e2 < e0) ? th2 : ((e1 < e0) ? th : th0);
+  }
+  return th;
+}
+`,ea=`
+const float BACKDROP_Z = 0.1;
+const float PBR_A2_MINUS_1_HALF = ${X(Dr)};
+const float PBR_K = ${X(Yi)};
+const float PBR_ONE_MINUS_K = ${X(Ir)};
+const float PBR_SPEC_NUM = ${X(kr)};
+const float PBR_BASE_DIFF = ${X(_r)};
+
+float makeSpecF0Scale(float NdotV) {
+  return PBR_SPEC_NUM / (NdotV * PBR_ONE_MINUS_K + PBR_K);
+}
+
+float evalOpenPBR(vec3 V, vec3 L, float NdotL, float specF0Scale) {
+  float onePlusVL = max(1.0 + dot(V, L), 1e-5);
+  float vzPlusLz = V.z + L.z;
+  float numD = (vzPlusLz * vzPlusLz) * PBR_A2_MINUS_1_HALF + onePlusVL;
+  float t2 = onePlusVL * onePlusVL;
+  float spec = (specF0Scale * t2) / ((numD * numD + 3.1830989e-8 * t2) * (NdotL * PBR_ONE_MINUS_K + PBR_K));
+  return PBR_BASE_DIFF + spec;
+}
+`,si=`
+const float SHAPER_K = 1024.0;
+const float INV_SHAPER_DENOM = ${X(1/20.000001375861)};
+const float LUT_SCALE = ${X((ri-1)/ri)};
+const float LUT_BIAS = ${X(.5/ri)};
+const float RS_CONTRAST_SLOPE = ${X(Qi)};
+const float RS_CONTRAST_BIAS = ${X(Wr)};
+
+vec3 applyAces2Lut(vec3 acescg) {
+  vec3 u = clamp(log2(max(acescg, vec3(0.0)) * SHAPER_K + 1.0) * INV_SHAPER_DENOM, 0.0, 1.0);
+  return textureLod(uAcesLut, u * LUT_SCALE + LUT_BIAS, 0.0).rgb;
+}
+
+float ign(vec2 p) {
+  return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+}
+
+vec3 applyDisplay(vec3 acescg, vec2 fragCoord) {
+  vec3 srgb = clamp(applyAces2Lut(acescg), 0.0, 1.0);
+  float tri = (ign(fragCoord) + ign(fragCoord + vec2(17.0, 31.0))) - 1.0;
+  return clamp(srgb + (tri * (1.0 / 255.0)), 0.0, 1.0);
+}
+`,Gr=`#version 300 es
+precision highp float;
+
+out vec2 vUv;
+
+void main() {
+  vec2 pos = vec2(
+    float((gl_VertexID & 1) << 2) - 1.0,
+    float((gl_VertexID & 2) << 1) - 1.0
+  );
+  vUv = pos * 0.5 + 0.5;
+  gl_Position = vec4(pos, 0.0, 1.0);
+}
+`;function Xr(r){return`#version 300 es
+precision highp float;
+
+#define MAX_RINGS ${me}
+#define MAX_PARTICLES ${it}
+#define MAX_TRAILS ${ht}
+#define TWO_PI 6.28318530718
+const float SCALAR_MULTIPLIER = ${X(Qa)};
+
+out vec4 fragColor;
+
+uniform int uRingCount;
+uniform vec4 uRingGeom[MAX_RINGS];
+uniform vec4 uRingXform[MAX_RINGS];
+uniform vec4 uRingField[MAX_RINGS];
+uniform vec4 uRingField2[MAX_RINGS];
+uniform vec4 uRingFieldB[MAX_RINGS];
+uniform int uHasTwinField;
+uniform vec4 uRingExtra[MAX_RINGS];
+
+uniform vec2 uNoiseParams;
+uniform vec4 uNoiseAnim;
+
+uniform int uParticleCount;
+uniform vec4 uParticles[MAX_PARTICLES];
+
+uniform vec4 uMouseMask;
+uniform vec4 uMouseTriggerWeights;
+uniform vec4 uMouseEffect;
+uniform int uTrailCount;
+uniform vec4 uTrails[MAX_TRAILS];
+
+uniform vec4 uInterLightGradParams;
+uniform vec4 uLightGradArea;
+uniform vec4 uLumAnimParams;
+uniform vec4 uLumAnimTime;
+uniform vec4 uLumInterParams;
+
+${Nr}
+
+float evalSphereFromD2(float d2, float rOut, float r2, float span, float power) {
+  if (d2 >= r2) return 0.0;
+  float t = (rOut - sqrt(d2)) / span;
+  if (t <= 0.0) return 0.0;
+  if (t >= 1.0) return 1.0;
+  if (abs(power - 3.0) < 1e-4) return t * t * t;
+  if (abs(power - 4.0) < 1e-4) { float t2 = t * t; return t2 * t2; }
+  if (abs(power - 2.0) < 1e-4) return t * t;
+  return pow(t, max(power, 0.01));
+}
+
+float evalSingleSphere(vec2 xy, vec3 fCenter, float outerR, float innerOff, float power) {
+  vec3 dv = vec3(xy, 0.0) - fCenter;
+  float rOut = max(outerR, 1e-4);
+  float r2 = rOut * rOut;
+  float d2 = dot(dv, dv);
+  if (d2 >= r2) return 0.0;
+  float span = max(rOut * (1.0 - clamp(innerOff, 0.0, 0.999)), 1e-4);
+  return evalSphereFromD2(d2, rOut, r2, span, power);
+}
+
+float evalPeriodicSphereTrain(
+  vec2 xy,
+  vec3 baseCenter,
+  vec2 stepVec,
+  float outerR,
+  float innerOff,
+  float power
+) {
+  float spacing = length(stepVec);
+  if (spacing < 1e-3) {
+    return evalSingleSphere(xy, baseCenter, outerR, innerOff, power);
+  }
+  vec2 dir = stepVec / spacing;
+  vec2 rel = xy - baseCenter.xy;
+  float u = dot(rel, dir);
+  vec2 perp = rel - u * dir;
+  float dPerp2 = dot(perp, perp) + baseCenter.z * baseCenter.z;
+
+  float kNearest = floor(u / spacing + 0.5);
+  float u0 = u - kNearest * spacing;
+
+  float rOut = max(outerR, 1e-4);
+  float r2 = rOut * rOut;
+  if (dPerp2 >= r2) return 0.0;
+
+  float h = sqrt(max(r2 - dPerp2, 0.0));
+  float span = max(rOut * (1.0 - clamp(innerOff, 0.0, 0.999)), 1e-4);
+
+  float invProd = 1.0 - evalSphereFromD2(u0 * u0 + dPerp2, rOut, r2, span, power);
+  if (invProd <= 1e-6) return 1.0;
+
+  for (int m = 1; m <= 16; m++) {
+    float mOff = float(m) * spacing;
+    if (mOff - abs(u0) >= h) break;
+    float duP = u0 - mOff;
+    float d2P = duP * duP + dPerp2;
+    if (d2P < r2) {
+      invProd *= (1.0 - evalSphereFromD2(d2P, rOut, r2, span, power));
+      if (invProd <= 1e-6) return 1.0;
+    }
+    float duM = u0 + mOff;
+    float d2M = duM * duM + dPerp2;
+    if (d2M < r2) {
+      invProd *= (1.0 - evalSphereFromD2(d2M, rOut, r2, span, power));
+      if (invProd <= 1e-6) return 1.0;
+    }
+  }
+  return 1.0 - invProd;
+}
+
+float evalTrailMask(vec2 xy, int trigMode) {
+  float trailMask = 0.0;
+  bool isRing = uMouseEffect.z > 0.5;
+  float bandW = max(uMouseEffect.w, 3.0);
+  for (int t = 0; t < MAX_TRAILS; t++) {
+    if (t >= uTrailCount) break;
+    vec4 tr = uTrails[t];
+    bool trIsClick = tr.z < 0.0;
+    if (trigMode == 1 && !trIsClick) continue;
+    float trRad = abs(tr.z);
+    vec2 tdv = xy - tr.xy;
+    if (isRing) {
+      float d = length(tdv);
+      float rDist = abs(d - trRad);
+      if (rDist < bandW) {
+        float rt = 1.0 - rDist / bandW;
+        float rf = rt * rt * (3.0 - 2.0 * rt);
+        trailMask = 1.0 - (1.0 - trailMask) * (1.0 - rf * tr.w);
+      }
+    } else {
+      float tr2 = trRad * trRad;
+      float td2 = dot(tdv, tdv);
+      if (td2 < tr2) {
+        float tt = 1.0 - sqrt(td2) / max(trRad, 0.01);
+        float tf = tt * tt * (3.0 - 2.0 * tt);
+        trailMask = 1.0 - (1.0 - trailMask) * (1.0 - tf * tr.w);
+      }
+    }
+  }
+  return trailMask;
+}
+
+float evalInteractMasks(vec2 xy, int trigMode, out float outDirect, out float outTrail) {
+  float mW = (trigMode == 1)
+    ? uMouseTriggerWeights.y
+    : (trigMode == 2)
+      ? uMouseTriggerWeights.z
+      : uMouseTriggerWeights.x;
+
+  float directMask = 0.0;
+  if (mW > 0.001) {
+    vec2 mdv = xy - uMouseMask.xy;
+    float r2 = uMouseMask.z * uMouseMask.z;
+    float d2 = dot(mdv, mdv);
+    if (d2 < r2) {
+      float mt = 1.0 - sqrt(d2) / max(uMouseMask.z, 0.01);
+      directMask = mt * mt * (3.0 - 2.0 * mt) * mW;
+    }
+  }
+
+  float trailMask = (uTrailCount > 0) ? evalTrailMask(xy, trigMode) : 0.0;
+  outDirect = directMask;
+  outTrail = trailMask;
+  return 1.0 - (1.0 - directMask) * (1.0 - trailMask);
+}
+
+vec2 evalFieldZW(vec2 xy, vec4 f1, vec4 f2, vec3 fB, float pullZ) {
+  float w;
+  if (uHasTwinField == 1) {
+    w = evalPeriodicSphereTrain(xy, f1.xyz, f1.xy - fB.xy, f1.w, f2.x, f2.y);
+  } else {
+    w = evalSingleSphere(xy, f1.xyz, f1.w, f2.x, f2.y);
+  }
+
+  if (uNoiseParams.x > 0.5 && uNoiseAnim.x > 0.001) {
+    vec3 p = vec3((xy - uNoiseAnim.yz) * uNoiseParams.y, uNoiseAnim.w);
+    w += (snoise(p) * 0.5 + 0.5) * uNoiseAnim.x;
+  }
+
+  if (uParticleCount > 0) {
+    for (int p = 0; p < MAX_PARTICLES; p++) {
+      if (p >= uParticleCount) break;
+      vec4 pt = uParticles[p];
+      vec2 pdv = xy - pt.xy;
+      float pr2 = pt.z * pt.z;
+      float pd2 = dot(pdv, pdv);
+      if (pd2 < pr2) {
+        float falloff = 1.0 - sqrt(pd2) / max(pt.z, 0.01);
+        falloff = falloff * falloff * (3.0 - 2.0 * falloff);
+        w += falloff * pt.w;
+      }
+    }
+  }
+
+  if ((uMouseTriggerWeights.z > 0.001 || uTrailCount > 0) &&
+      (abs(uMouseEffect.x) > 0.001 || abs(uMouseEffect.y) > 0.001)) {
+    float bD, bT;
+    evalInteractMasks(xy, int(uMouseTriggerWeights.w + 0.5), bD, bT);
+    w += bD * uMouseEffect.x + bT * uMouseEffect.y;
+  }
+
+  float wOut = max(w, 0.0);
+  if (wOut > 1.0) {
+    float ex = (wOut - 1.0) / 0.48;
+    float e2 = exp(-2.0 * ex);
+    wOut = 1.0 + 0.48 * ((1.0 - e2) / (1.0 + e2));
+  }
+  return vec2(pullZ * wOut, wOut);
+}
+
+void main() {
+  int idx = int(gl_FragCoord.y);
+  if (idx < 0 || idx >= uRingCount) {
+    fragColor = vec4(0.0);
+    return;
+  }
+
+  vec4 geom = uRingGeom[idx];
+  vec4 xform = uRingXform[idx];
+  vec4 fld1 = uRingField[idx];
+  vec4 fld2 = uRingField2[idx];
+  vec3 fldB = uRingFieldB[idx].xyz;
+
+  vec2 center = geom.xy;
+  float R = geom.z;
+  float ry = geom.w;
+  float pullZ = fldB.z;
+  vec2 uAxis = xform.xy;
+  vec2 vAxis = vec2(-uAxis.y, uAxis.x);
+
+  float theta = (gl_FragCoord.x * ${X(1/r)}) * TWO_PI;
+  vec2 pXY = center + (R * cos(theta)) * uAxis + (ry * sin(theta)) * vAxis;
+
+  vec2 zwField = evalFieldZW(pXY, fld1, fld2, vec3(fldB.xy, uRingFieldB[idx].w), pullZ);
+  float z = zwField.x;
+  float fieldWeight = zwField.y;
+
+  vec4 rExtra = uRingExtra[idx];
+  float lumBoost = 0.0;
+  if (uLumAnimParams.x > 0.5 && uLumAnimParams.y > 0.001) {
+    lumBoost += rExtra.z * uLumAnimParams.y;
+  }
+  if ((uMouseTriggerWeights.z > 0.001 || uTrailCount > 0) && uLumAnimTime.y > 0.001) {
+    float lumD, lumT;
+    float lumMask = evalInteractMasks(pXY, int(uLumAnimTime.z + 0.5), lumD, lumT);
+    if (lumMask > 0.001) {
+      float interLumFactor = 1.0;
+      if (uLumInterParams.x > 1.5) {
+        float rawLNI = snoise(vec3(pXY * uLumInterParams.y, uLumInterParams.w)) * 0.5 + 0.5;
+        float halfWLI = mix(0.5, 0.03, clamp(uLumInterParams.z, 0.0, 1.0));
+        interLumFactor = smoothstep(0.5 - halfWLI, 0.5 + halfWLI, rawLNI);
+      } else if (uLumInterParams.x > 0.5) {
+        interLumFactor = rExtra.w;
+      }
+      lumBoost += lumMask * interLumFactor * uLumAnimTime.y;
+    }
+  }
+  float waveMult = SCALAR_MULTIPLIER * (1.0 + lumBoost);
+
+  float gradMix = 0.0;
+  if ((uMouseTriggerWeights.z > 0.001 || uTrailCount > 0) &&
+      uInterLightGradParams.x > 0.5 && uInterLightGradParams.y > 0.001) {
+    int lgTrig = int(uInterLightGradParams.z + 0.5);
+    float lgW = (lgTrig == 1)
+      ? uMouseTriggerWeights.y
+      : (lgTrig == 2)
+        ? uMouseTriggerWeights.z
+        : uMouseTriggerWeights.x;
+    float lgAreaMask = 0.0;
+    if (lgW > 0.001) {
+      float dLg = length(pXY - uMouseMask.xy);
+      float lgRad = max(uLightGradArea.x, 1.0);
+      float innerR = lgRad * (1.0 - clamp(uLightGradArea.y, 0.05, 1.0));
+      lgAreaMask = (1.0 - smoothstep(innerR, lgRad, dLg)) * lgW;
+    }
+    float lgT = (uTrailCount > 0) ? evalTrailMask(pXY, lgTrig) : 0.0;
+    float combinedLgMask = 1.0 - (1.0 - lgAreaMask) * (1.0 - lgT);
+    if (combinedLgMask > 0.001) {
+      gradMix = clamp(combinedLgMask * uInterLightGradParams.y, 0.0, 1.0);
+    }
+  }
+
+  fragColor = vec4(z, waveMult, gradMix, fieldWeight);
+}
+`}function Hr(r){return`#version 300 es
+precision highp float;
+
+#define MAX_RINGS ${me}
+#define TWO_PI 6.28318530718
+#define PROFILE_MASK ${r-1}
+${Ji}
+
+layout(location = 0) out vec4 outPos;
+layout(location = 1) out vec4 outFrame;
+
+uniform sampler2D uRingZTex;
+uniform int uRingCount;
+uniform int uHasAltGrad;
+uniform vec4 uRingGeom[MAX_RINGS];
+uniform vec4 uRingXform[MAX_RINGS];
+
+void main() {
+  int k = int(gl_FragCoord.x);
+  int idx = int(gl_FragCoord.y);
+  if (idx < 0 || idx >= uRingCount) {
+    outPos = vec4(0.0);
+    outFrame = vec4(1.0, 0.0, 0.0, 0.0);
+    return;
+  }
+
+  int kPrev = (k + PROFILE_MASK) & PROFILE_MASK;
+  int kNext = (k + 1) & PROFILE_MASK;
+  vec3 zwg = texelFetch(uRingZTex, ivec2(k, idx), 0).rgb;
+  float z = zwg.x;
+  float waveMult = zwg.y;
+  float zPrev = texelFetch(uRingZTex, ivec2(kPrev, idx), 0).r;
+  float zNext = texelFetch(uRingZTex, ivec2(kNext, idx), 0).r;
+
+  const float invTwoDTheta = ${X(r/(2*Math.PI*2))};
+  float dzdT = (zNext - zPrev) * invTwoDTheta;
+
+  vec4 geom = uRingGeom[idx];
+  vec4 xform = uRingXform[idx];
+  vec2 center = geom.xy;
+  float R = geom.z;
+  float ry = geom.w;
+  vec2 uAxis = xform.xy;
+  vec2 vAxis = vec2(-uAxis.y, uAxis.x);
+  float sy = xform.z;
+
+  float theta = (gl_FragCoord.x * ${X(1/r)}) * TWO_PI;
+  float cT = cos(theta);
+  float sT = sin(theta);
+  vec2 pXY = center + (R * cT) * uAxis + (ry * sT) * vAxis;
+  float speedXY = R * sqrt(sT * sT + sy * sy * cT * cT);
+  vec2 rawR = (sy * cT) * uAxis + sT * vAxis;
+
+  float ds_dTheta = sqrt(speedXY * speedXY + dzdT * dzdT);
+  float invDs = 1.0 / max(ds_dTheta, 1e-6);
+  float sinTilt = dzdT * invDs;
+  float cosTilt = speedXY * invDs;
+
+  vec2 eRxy = rawR * inversesqrt(max(dot(rawR, rawR), 1e-8));
+  vec3 eZ = vec3(eRxy.y * sinTilt, -eRxy.x * sinTilt, cosTilt);
+
+  vec3 Q = vec3(
+    pXY.x + ARC_R * (SIN_MID_ARC * eRxy.x + COS_MID_ARC * eZ.x),
+    pXY.y + ARC_R * (SIN_MID_ARC * eRxy.y + COS_MID_ARC * eZ.y),
+    z     + ARC_R * (COS_MID_ARC * eZ.z)
+  );
+
+  outPos = vec4(Q, ds_dTheta * waveMult * STRIP_WIDTH);
+  // Pack gradMix when the alternate gradient is active; otherwise store cosTilt to skip sqrt per tap.
+  outFrame = vec4(eRxy, sinTilt, uHasAltGrad == 1 ? clamp(zwg.b, 0.0, 1.0) : cosTilt);
+}
+`}const $r=`#version 300 es
+precision highp float;
+
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform vec2 uHalfWorld;
+uniform float uCameraDist;
+
+const vec3 FILL_POS = vec3(${X(Ht[0])}, ${X(Ht[1])}, ${X(Ht[2])});
+const vec2 FILL_SIZE = vec2(${X(wt[0])}, ${X(wt[1])});
+const float FILL_DA = ${X(Br)};
+const float FILL_POWER_P = ${X(ji)};
+const float FILL_NORM_GAIN = ${X(Ur)};
+const float FILL_GAIN = ${X(Or)};
+
+${ea}
+
+void main() {
+  vec2 ndc = vUv * 2.0 - 1.0;
+  vec3 P = vec3(ndc * uHalfWorld, BACKDROP_Z);
+  float dy = FILL_POS.y - P.y;
+  if (dy >= 0.0) {
+    fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
+
+  vec3 V = normalize(vec3(-P.x, -P.y, -uCameraDist - P.z));
+  float specF0Scale = makeSpecF0Scale(max(-V.z, 1e-4));
+  float posNegDy = -dy;
+
+  float accum = 0.0;
+  for (int ix = 0; ix < ${ii}; ix++) {
+    float ux = (float(ix) + 0.5) * ${X(1/ii)} - 0.5;
+    float dx = (FILL_POS.x + ux * FILL_SIZE.x) - P.x;
+    for (int iz = 0; iz < ${ai}; iz++) {
+      float uz = (float(iz) + 0.5) * ${X(1/ai)} - 0.5;
+      float qz = FILL_POS.z + uz * FILL_SIZE.y;
+      if (qz >= P.z - 0.01) continue;
+
+      float dz = qz - P.z;
+      float dist2 = max(dx * dx + dy * dy + dz * dz, 1.0);
+      float invDist = inversesqrt(dist2);
+      vec3 L = vec3(dx, dy, dz) * invDist;
+
+      float NdotL = max(-L.z, 0.0);
+      float LdotNq = posNegDy * invDist;
+      if (NdotL <= 0.0 || LdotNq <= 0.0) continue;
+
+      float spreadAtten = pow(LdotNq, FILL_POWER_P) * FILL_NORM_GAIN;
+      float brdf = evalOpenPBR(V, L, NdotL, specF0Scale);
+      accum += brdf * ((NdotL * LdotNq * spreadAtten) * (invDist * invDist) * FILL_DA);
+    }
+  }
+
+  fragColor = vec4(accum * FILL_GAIN, 0.0, 0.0, 1.0);
+}
+`;function Vr(r){const{tier:e,includeDisplay:t,hasAltGrad:i,maxHalfSamples:s}=r,n=e==="mid"||e==="fine",u=e==="base"||e==="direct",c=e==="base"||e==="mid",o=e==="mid"||e==="fine",h=e==="fine"||e==="direct",l=e==="base"||e==="mid",g=e==="base"?`float evalTierWeight(float s) {
+  if (s <= uInnerBand.x) return 0.0;
+  return (s >= uInnerBand.y) ? 1.0 : smoothstep(uInnerBand.x, uInnerBand.y, s);
+}`:e==="mid"?`float evalTierWeight(float s) {
+  if (s <= uInnerBand.x || s >= uOuterBand.y) return 0.0;
+  float wIn = (s >= uInnerBand.y) ? 1.0 : smoothstep(uInnerBand.x, uInnerBand.y, s);
+  float wOut = (s <= uOuterBand.x) ? 0.0 : smoothstep(uOuterBand.x, uOuterBand.y, s);
+  return wIn - wOut;
+}`:e==="fine"?`float evalTierWeight(float s) {
+  if (s >= uOuterBand.y) return 0.0;
+  return (s <= uOuterBand.x) ? 1.0 : (1.0 - smoothstep(uOuterBand.x, uOuterBand.y, s));
+}`:"",p=`  if (toCenter.z >= 0.0) return;
+  float invDist = inversesqrt(dist2Center);
+  float NdotL = -toCenter.z * invDist;
+  if (NdotL <= 1e-5) return;
+  vec3 L = toCenter * invDist;
+
+  vec4 frm = textureLod(uRingFrameTex, uv, 0.0);
+  vec2 eRxy = frm.xy;
+  float sinTilt = frm.z;
+  float cosTilt = sqrt(max(1.0 - sinTilt * sinTilt, 0.0));
+  float negLdotR = -(eRxy.x * L.x + eRxy.y * L.y);
+  float negLdotZ = -(sinTilt * (eRxy.y * L.x - eRxy.x * L.y) + cosTilt * L.z);
+
+  float d0 = SC03.x * negLdotR + SC03.y * negLdotZ;
+  float d3 = SC03.z * negLdotR + SC03.w * negLdotZ;
+  if (d0 <= 0.0 && d3 <= 0.0) return;
+
+  float gMix = frm.a;
+  vec3 emittedWeighted;
+  if (d0 >= 0.0 && d3 >= 0.0) {
+    vec3 cSin = (gMix > 1e-4) ? mix(uArcColorSin, uAltArcColorSin, gMix) : uArcColorSin;
+    vec3 cCos = (gMix > 1e-4) ? mix(uArcColorCos, uAltArcColorCos, gMix) : uArcColorCos;
+    /*__CHUNK_3__*/
