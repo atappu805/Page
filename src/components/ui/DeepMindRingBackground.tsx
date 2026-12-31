@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import deepmindRingEngine, { setThemeMode, type DeepMindRingHandle } from '../../lib/deepmindRingEngine'
 
 export function DeepMindRingBackground({ isDark }: { isDark: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const isDarkRef = useRef(isDark)
   isDarkRef.current = isDark
+  const [webglFailed, setWebglFailed] = useState(false)
 
   useEffect(() => {
     setThemeMode(isDark)
@@ -63,15 +64,19 @@ export function DeepMindRingBackground({ isDark }: { isDark: boolean }) {
         }
         handle = mounted
         if (handle) {
+          setWebglFailed(false)
           setThemeMode(isDarkRef.current)
           if (!document.hidden) {
             handle.resume()
           }
+        } else {
+          setWebglFailed(true)
         }
       })
       .catch((err) => {
         if (!controller.signal.aborted && err?.name !== 'AbortError') {
           console.warn('[DeepMindRingBackground] WebGL2 ring failed to mount:', err)
+          setWebglFailed(true)
         }
       })
 
@@ -87,10 +92,21 @@ export function DeepMindRingBackground({ isDark }: { isDark: boolean }) {
 
   return (
     <div
-      ref={containerRef}
       aria-hidden="true"
       className="ribbon-bg-layer pointer-events-none fixed left-0 right-0 top-0 z-0 overflow-hidden"
       style={{ backgroundColor: isDark ? '#191311' : '#faf5ef' }}
-    />
+    >
+      <div ref={containerRef} className="absolute inset-0 h-full w-full" />
+      {webglFailed && (
+        <div
+          className="absolute inset-0 h-full w-full"
+          style={{
+            background: isDark
+              ? 'radial-gradient(circle at 50% 52%, rgba(25,19,17,0) 24%, rgba(243,183,155,0.52) 32%, rgba(196,107,69,0.28) 38%, rgba(124,63,35,0.12) 52%, rgba(25,19,17,0) 70%)'
+              : 'radial-gradient(circle at 50% 52%, rgba(250,245,239,0) 24%, rgba(180,106,73,0.30) 32%, rgba(232,168,136,0.22) 39%, rgba(248,216,196,0.14) 52%, rgba(250,245,239,0) 70%)',
+          }}
+        />
+      )}
+    </div>
   )
 }
