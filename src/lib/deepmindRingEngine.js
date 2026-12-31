@@ -601,4 +601,705 @@ void main() {
   if (d0 >= 0.0 && d3 >= 0.0) {
     vec3 cSin = (gMix > 1e-4) ? mix(uArcColorSin, uAltArcColorSin, gMix) : uArcColorSin;
     vec3 cCos = (gMix > 1e-4) ? mix(uArcColorCos, uAltArcColorCos, gMix) : uArcColorCos;
-    /*__CHUNK_3__*/
+    emittedWeighted = cSin * negLdotR + cCos * negLdotZ;
+  } else {
+    float d1 = SC12.x * negLdotR + SC12.y * negLdotZ;
+    float d2 = SC12.z * negLdotR + SC12.w * negLdotZ;
+    vec3 t0 = (gMix > 1e-4) ? mix(uArcTapColor[0], uAltArcTapColor[0], gMix) : uArcTapColor[0];
+    vec3 t1 = (gMix > 1e-4) ? mix(uArcTapColor[1], uAltArcTapColor[1], gMix) : uArcTapColor[1];
+    vec3 t2 = (gMix > 1e-4) ? mix(uArcTapColor[2], uAltArcTapColor[2], gMix) : uArcTapColor[2];
+    vec3 t3 = (gMix > 1e-4) ? mix(uArcTapColor[3], uAltArcTapColor[3], gMix) : uArcTapColor[3];
+    emittedWeighted =
+      t0 * max(d0, 0.0) +
+      t1 * max(d1, 0.0) +
+      t2 * max(d2, 0.0) +
+      t3 * max(d3, 0.0);
+  }
+
+  float w = evalOpenPBR(V, L, NdotL, specF0Scale) * (NdotL * (invDist * invDist) * (posW.w * jacScaleDu));
+  acc += emittedWeighted * w;`,d=`  if (toCenter.z >= 0.0) return;
+  float invDist = inversesqrt(dist2Center);
+  float NdotL = -toCenter.z * invDist;
+  if (NdotL <= 1e-5) return;
+  vec3 L = toCenter * invDist;
+
+  vec4 frm = textureLod(uRingFrameTex, uv, 0.0);
+  vec2 eRxy = frm.xy;
+  float sinTilt = frm.z;
+  float cosTilt = frm.w;
+  float negLdotR = -(eRxy.x * L.x + eRxy.y * L.y);
+  float negLdotZ = -(sinTilt * (eRxy.y * L.x - eRxy.x * L.y) + cosTilt * L.z);
+
+  float d0 = SC03.x * negLdotR + SC03.y * negLdotZ;
+  float d3 = SC03.z * negLdotR + SC03.w * negLdotZ;
+  if (d0 <= 0.0 && d3 <= 0.0) return;
+
+  float w = evalOpenPBR(V, L, NdotL, specF0Scale) * (NdotL * (invDist * invDist) * (posW.w * jacScaleDu));
+  if (d0 >= 0.0 && d3 >= 0.0) {
+    accSC += vec2(negLdotR, negLdotZ) * w;
+  } else {
+    float d1 = SC12.x * negLdotR + SC12.y * negLdotZ;
+    float d2 = SC12.z * negLdotR + SC12.w * negLdotZ;
+    accTap += max(vec4(d0, d1, d2, d3), 0.0) * w;
+  }`,a=i?`${h?`
+void evalNearTap(
+  vec2 sc,
+  vec3 C,
+  vec3 eR,
+  vec3 eZ,
+  vec3 P,
+  vec3 V,
+  float specF0Scale,
+  float dAreaWave,
+  vec3 baseCol,
+  vec3 altCol,
+  float gMix,
+  inout vec3 acc
+) {
+  vec3 Nq = sc.x * eR + sc.y * eZ;
+  vec3 toL = (C + ARC_R * Nq) - P;
+  float safeDist2 = max(dot(toL, toL), 0.0004);
+  float invDist = inversesqrt(safeDist2);
+  vec3 L = toL * invDist;
+  float NdotL = -L.z;
+  float LdotNq = dot(Nq, -L);
+  if (NdotL > 1e-5 && LdotNq > 1e-5) {
+    float brdf = evalOpenPBR(V, L, NdotL, specF0Scale);
+    vec3 tapCol = (gMix > 1e-4) ? mix(baseCol, altCol, gMix) : baseCol;
+    acc += tapCol * (brdf * ((NdotL * LdotNq) * (invDist * invDist) * dAreaWave));
+  }
+}
+`:""}
+void evalRingSample(
+  float uProf,
+  float vProf,
+  float jacScaleDu,
+  vec3 P,
+  vec3 V,
+  float specF0Scale,
+  inout vec3 acc
+) {
+  vec2 uv = vec2(uProf, vProf);
+  vec4 posW = textureLod(uRingPosTex, uv, 0.0);
+  vec3 toCenter = posW.xyz - P;
+  float dist2Center = dot(toCenter, toCenter);
+${h?`  if (dist2Center > 0.04) {
+${p}
+  } else {
+    float dAreaWave = posW.w * jacScaleDu;
+    vec4 frm = textureLod(uRingFrameTex, uv, 0.0);
+    vec2 eRxy = frm.xy;
+    float sinTilt = frm.z;
+    float cosTilt = sqrt(max(1.0 - sinTilt * sinTilt, 0.0));
+    vec3 eR = vec3(eRxy, 0.0);
+    vec3 eZ = vec3(eRxy.y * sinTilt, -eRxy.x * sinTilt, cosTilt);
+    vec3 C = posW.xyz - ARC_R * (SIN_MID_ARC * eR + COS_MID_ARC * eZ);
+    float gMix = frm.a;
+    evalNearTap(SC03.xy, C, eR, eZ, P, V, specF0Scale, dAreaWave, uArcTapColor[0], uAltArcTapColor[0], gMix, acc);
+    evalNearTap(SC12.xy, C, eR, eZ, P, V, specF0Scale, dAreaWave, uArcTapColor[1], uAltArcTapColor[1], gMix, acc);
+    evalNearTap(SC12.zw, C, eR, eZ, P, V, specF0Scale, dAreaWave, uArcTapColor[2], uAltArcTapColor[2], gMix, acc);
+    evalNearTap(SC03.zw, C, eR, eZ, P, V, specF0Scale, dAreaWave, uArcTapColor[3], uAltArcTapColor[3], gMix, acc);
+  }`:p}
+}
+
+void integrateArcCauchy(
+  float a,
+  float b,
+  float thetaC,
+  float sc,
+  int nSamples,
+  float vProf,
+  vec3 P,
+  vec3 V,
+  float specF0Scale,
+  float arcWeight,
+  inout vec3 acc
+) {
+  float invSc = 1.0 / sc;
+  float u0 = atan((a - thetaC) * invSc);
+  float u1 = atan((b - thetaC) * invSc);
+  float du = (u1 - u0) / float(nSamples);
+  float scDu = sc * du * arcWeight;
+  float thetaCUv = thetaC * INV_TWO_PI;
+  float scUv = sc * INV_TWO_PI;
+  float cD = cos(du);
+  float sD = sin(du);
+  float uInit = u0 + 0.5 * du;
+  float cU = cos(uInit);
+  float sU = sin(uInit);
+
+  for (int k = 0; k < ${s}; k++) {
+    if (k >= nSamples) break;
+    float invC = 1.0 / max(cU, 1e-6);
+    float uProf = thetaCUv + (scUv * sU) * invC;
+    float jac = (invC * invC) * scDu;
+    evalRingSample(uProf, vProf, jac, P, V, specF0Scale, acc);
+    float nextC = cU * cD - sU * sD;
+    sU = sU * cD + cU * sD;
+    cU = nextC;
+  }
+}
+`:`${h?`
+float evalNearTapW(vec2 sc, vec3 C, vec3 eR, vec3 eZ, vec3 P, vec3 V, float specF0Scale, float dAreaWave) {
+  vec3 Nq = sc.x * eR + sc.y * eZ;
+  vec3 toL = (C + ARC_R * Nq) - P;
+  float safeDist2 = max(dot(toL, toL), 0.0004);
+  float invDist = inversesqrt(safeDist2);
+  vec3 L = toL * invDist;
+  float NdotL = -L.z;
+  float LdotNq = dot(Nq, -L);
+  if (NdotL > 1e-5 && LdotNq > 1e-5) {
+    return evalOpenPBR(V, L, NdotL, specF0Scale) * ((NdotL * LdotNq) * (invDist * invDist) * dAreaWave);
+  }
+  return 0.0;
+}
+`:""}
+void evalRingSample(
+  float uProf,
+  float vProf,
+  float jacScaleDu,
+  vec3 P,
+  vec3 V,
+  float specF0Scale,
+  inout vec2 accSC,
+  inout vec4 accTap
+) {
+  vec2 uv = vec2(uProf, vProf);
+  vec4 posW = textureLod(uRingPosTex, uv, 0.0);
+  vec3 toCenter = posW.xyz - P;
+  float dist2Center = dot(toCenter, toCenter);
+${h?`  if (dist2Center > 0.04) {
+${d}
+  } else {
+    float dAreaWave = posW.w * jacScaleDu;
+    vec4 frm = textureLod(uRingFrameTex, uv, 0.0);
+    vec2 eRxy = frm.xy;
+    float sinTilt = frm.z;
+    float cosTilt = frm.w;
+    vec3 eR = vec3(eRxy, 0.0);
+    vec3 eZ = vec3(eRxy.y * sinTilt, -eRxy.x * sinTilt, cosTilt);
+    vec3 C = posW.xyz - ARC_R * (SIN_MID_ARC * eR + COS_MID_ARC * eZ);
+    accTap.x += evalNearTapW(SC03.xy, C, eR, eZ, P, V, specF0Scale, dAreaWave);
+    accTap.y += evalNearTapW(SC12.xy, C, eR, eZ, P, V, specF0Scale, dAreaWave);
+    accTap.z += evalNearTapW(SC12.zw, C, eR, eZ, P, V, specF0Scale, dAreaWave);
+    accTap.w += evalNearTapW(SC03.zw, C, eR, eZ, P, V, specF0Scale, dAreaWave);
+  }`:d}
+}
+
+void integrateArcCauchy(
+  float a,
+  float b,
+  float thetaC,
+  float sc,
+  int nSamples,
+  float vProf,
+  vec3 P,
+  vec3 V,
+  float specF0Scale,
+  float arcWeight,
+  inout vec2 accSC,
+  inout vec4 accTap
+) {
+  float invSc = 1.0 / sc;
+  float u0 = atan((a - thetaC) * invSc);
+  float u1 = atan((b - thetaC) * invSc);
+  float du = (u1 - u0) / float(nSamples);
+  float scDu = sc * du * arcWeight;
+  float thetaCUv = thetaC * INV_TWO_PI;
+  float scUv = sc * INV_TWO_PI;
+  float cD = cos(du);
+  float sD = sin(du);
+  float uInit = u0 + 0.5 * du;
+  float cU = cos(uInit);
+  float sU = sin(uInit);
+
+  for (int k = 0; k < ${s}; k++) {
+    if (k >= nSamples) break;
+    float invC = 1.0 / max(cU, 1e-6);
+    float uProf = thetaCUv + (scUv * sU) * invC;
+    float jac = (invC * invC) * scDu;
+    evalRingSample(uProf, vProf, jac, P, V, specF0Scale, accSC, accTap);
+    float nextC = cU * cD - sU * sD;
+    sU = sU * cD + cU * sD;
+    cU = nextC;
+  }
+}
+`,v=i?"fineRad":"totSC, totTap",b=(D,w,m,A,F)=>{const C=`${`        float cArc = cos(${m});
+`}        float scArc = clamp(${A} / max(R * sqrt(1.0 + (sy * sy - 1.0) * (cArc * cArc)), 0.25), 0.0018, 2.5);
+        float tAdapt = clamp((${A} * invR - uAdaptParams.z) * uAdaptParams.w, 0.0, 1.0);
+        int nArc = min(${s}, max(4, int(mix(uAdaptParams.x, uAdaptParams.y, tAdapt) + 0.5)));
+        integrateArcCauchy(${D}, ${w}, ${m}, scArc, nArc, vProf, P, V, specF0Scale, ${e==="direct"?"intensity":"intensity * wArc"}, ${v});`;return e==="direct"?C:`      float wArc = evalTierWeight(${A});
+      if (wArc > 0.0) {
+${C}
+      }`},L=t?"vec4(applyDisplay(radiance, gl_FragCoord.xy), 1.0)":l?"vec4(max(radiance, vec3(0.0)), min(minS0, 1000.0))":"vec4(max(radiance, vec3(0.0)), 1.0)",S=t?"vec4(applyDisplay(prev.rgb, gl_FragCoord.xy), 1.0)":"prev";return`#version 300 es
+precision highp float;
+${t?`precision highp sampler3D;
+`:""}
+#define MAX_RINGS ${me}
+#define ARC_TAPS ${Jt}
+#define PI 3.14159265359
+#define INV_TWO_PI 0.15915494309189535
+#define INV_PROFILE_H ${X(1/Wi)}
+${Ji}
+
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform vec4 uWorldMap;
+uniform int uRingCount;
+uniform vec4 uAdaptParams;
+
+uniform vec4 uRingGeom[MAX_RINGS];
+uniform vec4 uRingXform[MAX_RINGS];
+uniform vec4 uRingIntensity;
+
+uniform vec3 uArcColorSin;
+uniform vec3 uArcColorCos;
+uniform vec3 uArcTapColor[ARC_TAPS];
+${i?`uniform vec3 uAltArcColorSin;
+uniform vec3 uAltArcColorCos;
+uniform vec3 uAltArcTapColor[ARC_TAPS];
+`:""}${u?`uniform vec3 uFillColor;
+uniform sampler2D uFillTex;
+`:""}uniform float uCameraDist;
+
+uniform sampler2D uRingPosTex;
+uniform sampler2D uRingFrameTex;
+${n?`uniform sampler2D uPrevTex;
+`:""}${c?`uniform vec2 uInnerBand;
+`:""}${o?`uniform vec4 uOuterBand;
+`:""}${t?`uniform sampler3D uAcesLut;
+`:""}
+${ea}
+${zr}
+${t?si:""}
+${g}
+${a}
+
+void main() {
+${n?`  vec4 prev = textureLod(uPrevTex, vUv, 0.0);
+  // Previous tier stores a conservative 1-Lipschitz minimum distance in .a.
+  if (prev.a >= uOuterBand.w) {
+    fragColor = ${S};
+    return;
+  }
+`:""}  vec3 P = vec3(vUv * uWorldMap.xy + uWorldMap.zw, BACKDROP_Z);
+  vec3 V = normalize(vec3(-P.x, -P.y, -uCameraDist - P.z));
+  float specF0Scale = makeSpecF0Scale(max(-V.z, 1e-4));
+${i?"  vec3 fineRad = vec3(0.0);":`  vec2 totSC = vec2(0.0);
+  vec4 totTap = vec4(0.0);`}
+${l?`  float minS0 = ${o?"uOuterBand.y":"1000.0"};
+`:""}
+  for (int i = 0; i < MAX_RINGS; i++) {
+    if (i >= uRingCount) break;
+    float intensity = uRingIntensity[i];
+    if (intensity <= 0.0) continue;
+    vec4 geom = uRingGeom[i];
+    vec4 xform = uRingXform[i];
+    vec2 dp = P.xy - geom.xy;
+    float R = geom.z;
+    float ry = geom.w;
+    float sy = xform.z;
+    float invR = xform.w;
+    float lx = dot(dp, xform.xy);
+    float ly = dot(dp, vec2(-xform.y, xform.x));
+    float ax = abs(lx);
+    float vProf = (float(i) + 0.5) * INV_PROFILE_H;
+
+    if (sy > 0.999) {
+      float rp = length(dp);
+      float radialDist = abs(rp - R);
+${o?`      if (radialDist >= uOuterBand.z) continue;
+`:""}      float theta0 = (rp > 1e-5) ? atan(ly, lx) : 0.0;
+      float qz0 = textureLod(uRingPosTex, vec2(theta0 * INV_TWO_PI, vProf), 0.0).z;
+      float h0 = max(P.z - qz0, 0.015);
+      float s0Dist = sqrt(radialDist * radialDist + h0 * h0);
+${l?`      minS0 = min(minS0, s0Dist);
+`:""}${e==="direct"?"      float wC = 1.0;":"      float wC = evalTierWeight(s0Dist);"}
+      if (wC > 0.0) {
+        // Keep symmetric quadrature around theta0 for exact circles to preserve angular parity.
+        float scC = clamp(s0Dist / max(R, 0.25), 0.0018, 2.5);
+        float uMax = atan(PI / scC);
+        float tAdapt = clamp((s0Dist * invR - uAdaptParams.z) * uAdaptParams.w, 0.0, 1.0);
+        int halfN = min(${s}, max(4, int(mix(uAdaptParams.x, uAdaptParams.y, tAdapt) + 0.5)));
+        float du = uMax / float(halfN);
+        float scDu = scC * du * (intensity * wC);
+        float th0Uv = theta0 * INV_TWO_PI;
+        float scUv = scC * INV_TWO_PI;
+        float cD = cos(du);
+        float sD = sin(du);
+        float cU = cos(0.5 * du);
+        float sU = sin(0.5 * du);
+        for (int k = 0; k < ${s}; k++) {
+          if (k >= halfN) break;
+          float invC = 1.0 / max(cU, 1e-6);
+          float dUv = (scUv * sU) * invC;
+          float jac = (invC * invC) * scDu;
+          evalRingSample(th0Uv + dUv, vProf, jac, P, V, specF0Scale, ${v});
+          evalRingSample(th0Uv - dUv, vProf, jac, P, V, specF0Scale, ${v});
+          float nextC = cU * cD - sU * sD;
+          sU = sU * cD + cU * sD;
+          cU = nextC;
+        }
+      }
+      continue;
+    }
+
+${o?`    if (ax - R >= uOuterBand.z || abs(ly) - ry >= uOuterBand.z) continue;
+    if (uOuterBand.z < ry) {
+      float invRy = invR / sy;
+      float innerCut = 1.0 - uOuterBand.z * invRy;
+      float nx = ax * invR;
+      float ny = ly * invRy;
+      if (nx * nx + ny * ny <= innerCut * innerCut) continue;
+    }
+`:""}    if (${o?"ly > -uOuterBand.z":"true"}) {
+      float thTopQ1 = ellipseHalfClosestQ1(ax, ly, R, invR, ry, sy);
+      float thetaTop = (lx < 0.0) ? (PI - thTopQ1) : thTopQ1;
+      vec3 qTop = textureLod(uRingPosTex, vec2(thetaTop * INV_TWO_PI, vProf), 0.0).xyz;
+      vec2 dTopXY = P.xy - qTop.xy;
+      float hTop = max(P.z - qTop.z, 0.015);
+      float sTop = sqrt(dot(dTopXY, dTopXY) + hTop * hTop);
+${l?`      minS0 = min(minS0, sTop);
+`:""}${b("0.0","PI","thetaTop","sTop")}
+    }
+    if (${o?"ly < uOuterBand.z":"true"}) {
+      float thBotQ1 = ellipseHalfClosestQ1(ax, -ly, R, invR, ry, sy);
+      float thetaBot = -((lx < 0.0) ? (PI - thBotQ1) : thBotQ1);
+      vec3 qBot = textureLod(uRingPosTex, vec2(thetaBot * INV_TWO_PI, vProf), 0.0).xyz;
+      vec2 dBotXY = P.xy - qBot.xy;
+      float hBot = max(P.z - qBot.z, 0.015);
+      float sBot = sqrt(dot(dBotXY, dBotXY) + hBot * hBot);
+${l?`      minS0 = min(minS0, sBot);
+`:""}${b("-PI","0.0","thetaBot","sBot")}
+    }
+  }
+${i?"":`  vec3 fineRad =
+    uArcColorSin * totSC.x + uArcColorCos * totSC.y +
+    uArcTapColor[0] * totTap.x + uArcTapColor[1] * totTap.y +
+    uArcTapColor[2] * totTap.z + uArcTapColor[3] * totTap.w;`}
+  vec3 radiance = fineRad${n?" + prev.rgb":""}${u?" + textureLod(uFillTex, vUv, 0.0).r * uFillColor":""};
+  fragColor = ${L};
+}
+`}const ni=`
+float warpFluidAxis(float u, float d) {
+  if (d > 0.0) {
+    float t = min(d / max(u, 1e-5), 40.0);
+    float e2 = exp(-2.0 * t);
+    return u * ((2.0 * e2) / (1.0 + e2));
+  }
+  float invU = 1.0 - u;
+  float t = min(-d / max(invU, 1e-5), 40.0);
+  float e2 = exp(-2.0 * t);
+  return 1.0 - invU * ((2.0 * e2) / (1.0 + e2));
+}
+
+vec3 sampleFluidWarped(sampler2D liveTex, sampler2D fluidTex, vec2 uv, vec2 invRes) {
+  vec2 disp = textureLod(fluidTex, uv, 0.0).rg;
+  float mag2 = dot(disp, disp);
+  if (mag2 <= 1e-10) {
+    return textureLod(liveTex, uv, 0.0).rgb;
+  }
+  vec2 uvMin = invRes * 0.5;
+  vec2 uvMax = vec2(1.0) - uvMin;
+  vec2 warpedUv = clamp(
+    vec2(warpFluidAxis(uv.x, disp.x), warpFluidAxis(uv.y, disp.y)),
+    uvMin,
+    uvMax
+  );
+  vec3 col = textureLod(liveTex, warpedUv, 0.0).rgb;
+  if (mag2 > 9e-6) {
+    float mag = sqrt(mag2);
+    vec2 dir = (disp / mag) * invRes * min(mag * 18.0, 1.4);
+    vec3 c1 = textureLod(liveTex, clamp(warpedUv + dir, uvMin, uvMax), 0.0).rgb;
+    vec3 c2 = textureLod(liveTex, clamp(warpedUv - dir, uvMin, uvMax), 0.0).rgb;
+    col = col * 0.64 + (c1 + c2) * 0.18;
+  }
+  return col;
+}
+`;function ta(r){return`#version 300 es
+precision highp float;
+
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uRadianceTex;
+${r?`uniform sampler2D uFluidTex;
+uniform vec2 uInvResolution;
+`:""}uniform vec2 uHalfSrcTexel;
+uniform vec3 uThreshParams;
+${r?ni:""}
+float extractSample(vec2 suv, float thresh, float knee, float invFourKnee) {
+  vec3 r = ${r?"sampleFluidWarped(uRadianceTex, uFluidTex, suv, uInvResolution)":"textureLod(uRadianceTex, suv, 0.0).rgb"};
+  float luma = dot(r, vec3(0.2722287, 0.6740818, 0.0536895));
+  float peak = max(max(r.r, r.g), r.b);
+  float lum = mix(luma, peak, 0.55);
+  float soft = clamp(lum - thresh + knee, 0.0, 2.0 * knee);
+  soft = (soft * soft) * invFourKnee;
+  float contrib = max(lum - thresh, soft);
+  return contrib / (contrib + 2.25);
+}
+
+void main() {
+  float thresh = uThreshParams.x;
+  float knee = uThreshParams.y;
+  float invFourKnee = uThreshParams.z;
+  vec2 h = uHalfSrcTexel;
+
+  float avg = 0.25 * (
+    extractSample(vUv + vec2(-h.x, -h.y), thresh, knee, invFourKnee) +
+    extractSample(vUv + vec2( h.x, -h.y), thresh, knee, invFourKnee) +
+    extractSample(vUv + vec2(-h.x,  h.y), thresh, knee, invFourKnee) +
+    extractSample(vUv + vec2( h.x,  h.y), thresh, knee, invFourKnee)
+  );
+
+  fragColor = vec4(avg, 0.0, 0.0, 1.0);
+}
+`}const qr=`#version 300 es
+precision mediump float;
+
+in highp vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uBrightRawTex;
+uniform highp vec4 uOffsets;
+
+void main() {
+  float c = textureLod(uBrightRawTex, vUv, 0.0).r;
+  highp vec2 d1 = uOffsets.xy;
+  highp vec2 d2 = uOffsets.zw;
+
+  float ring1 =
+    textureLod(uBrightRawTex, vUv + vec2( d1.x,  d1.y), 0.0).r +
+    textureLod(uBrightRawTex, vUv + vec2(-d1.x,  d1.y), 0.0).r +
+    textureLod(uBrightRawTex, vUv + vec2( d1.x, -d1.y), 0.0).r +
+    textureLod(uBrightRawTex, vUv + vec2(-d1.x, -d1.y), 0.0).r;
+
+  float ring2 =
+    textureLod(uBrightRawTex, vUv + vec2( d2.x, 0.0), 0.0).r +
+    textureLod(uBrightRawTex, vUv + vec2(-d2.x, 0.0), 0.0).r +
+    textureLod(uBrightRawTex, vUv + vec2(0.0,  d2.y), 0.0).r +
+    textureLod(uBrightRawTex, vUv + vec2(0.0, -d2.y), 0.0).r;
+
+  float soft = c * 0.28 + ring1 * 0.12 + ring2 * 0.06;
+  fragColor = vec4(c, soft, 0.0, 1.0);
+}
+`,ia=`
+vec2 sampleBright(vec2 suv) {
+  if (suv.x < 0.0 || suv.x > 1.0 || suv.y < 0.0 || suv.y > 1.0) return vec2(0.0);
+  return textureLod(uBrightTex, suv, 0.0).rg;
+}
+
+float sampleSpectralLine(vec2 suv, vec2 slitStep, float blurMix, float sharpExp, float peakGain) {
+  vec2 b0 = sampleBright(suv);
+  vec2 b1 = sampleBright(suv - slitStep);
+  vec2 b2 = sampleBright(suv + slitStep);
+  vec2 s = b0 * 0.56 + (b1 + b2) * 0.22;
+  float raw = mix(s.x, s.y, blurMix);
+  if (raw <= 1e-4) return 0.0;
+  return pow(raw, sharpExp) * peakGain;
+}
+
+vec3 evalSpectral(vec2 uv) {
+  float aspect = uDiffAxes.x;
+  float invAspect = uDiffAxes.y;
+  float baseScale = uDiffAxes.z;
+  float diffGain = uDiffAxes.w;
+
+  vec2 dv = (uv - uDiffOriginUv) * vec2(aspect, 1.0);
+  float dist2 = dot(dv, dv);
+  float distFromOrigin = sqrt(dist2);
+  vec2 dir = dv * inversesqrt(dist2 + 0.0012);
+  float opticalLeverage = mix(0.65, 1.32, smoothstep(0.0, 0.55, distFromOrigin));
+  vec2 dirUv = vec2(dir.x * invAspect, dir.y);
+  float baseOff = baseScale * opticalLeverage;
+
+  vec3 spectral = vec3(0.0);
+  for (int s = 0; s < MAX_SPECTRAL_BANDS; s++) {
+    if (s >= uSpecCount) break;
+    vec4 sc = uSpecColor[s];
+    vec4 o1 = uSpecOpt1[s];
+    vec4 o2 = uSpecOpt2[s];
+
+    float off = baseOff * sc.a;
+    float absOff = abs(off);
+
+    vec2 slitStep = dirUv * ((0.00035 + 0.018 * absOff) * o1.z);
+    float blurMix = clamp(smoothstep(0.012, 0.08, absOff) * o1.w, 0.0, 0.72);
+
+    float hCore = sampleSpectralLine(uv - dirUv * off, slitStep, blurMix, o1.x, o1.y);
+    float vRaw = sampleBright(uv - dirUv * (off * 0.80)).y;
+    float hVeil = (vRaw > 1e-4) ? (pow(vRaw, o2.y) * o2.x) : 0.0;
+    spectral += sc.rgb * (hCore + hVeil);
+  }
+  return spectral * diffGain;
+}
+`,Zr=`#version 300 es
+precision highp float;
+
+#define MAX_SPECTRAL_BANDS ${vt}
+
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uBrightTex;
+uniform vec4 uDiffAxes;
+uniform vec2 uDiffOriginUv;
+uniform int uSpecCount;
+uniform vec4 uSpecColor[MAX_SPECTRAL_BANDS];
+uniform vec4 uSpecOpt1[MAX_SPECTRAL_BANDS];
+uniform vec4 uSpecOpt2[MAX_SPECTRAL_BANDS];
+${ia}
+void main() {
+  fragColor = vec4(evalSpectral(vUv), 0.0);
+}
+`;function It(r,e){return`#version 300 es
+precision highp float;
+precision highp sampler3D;
+${e?"":`#define MAX_SPECTRAL_BANDS ${vt}
+`}
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uRadianceTex;
+${r?`uniform sampler2D uFluidTex;
+uniform vec2 uInvResolution;
+`:""}${e?`uniform sampler2D uSpectralTex;
+`:`uniform sampler2D uBrightTex;
+uniform vec4 uDiffAxes;
+uniform vec2 uDiffOriginUv;
+uniform int uSpecCount;
+uniform vec4 uSpecColor[MAX_SPECTRAL_BANDS];
+uniform vec4 uSpecOpt1[MAX_SPECTRAL_BANDS];
+uniform vec4 uSpecOpt2[MAX_SPECTRAL_BANDS];
+`}uniform sampler3D uAcesLut;
+
+${si}${r?ni:""}${e?"":ia}
+void main() {
+  vec3 radiance = ${r?"sampleFluidWarped(uRadianceTex, uFluidTex, vUv, uInvResolution)":"textureLod(uRadianceTex, vUv, 0.0).rgb"};
+  radiance += ${e?"textureLod(uSpectralTex, vUv, 0.0).rgb":"evalSpectral(vUv)"};
+  fragColor = vec4(applyDisplay(radiance, gl_FragCoord.xy), 1.0);
+}
+`}const Yr=`#version 300 es
+precision highp float;
+
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uPrevFluidTex;
+uniform vec2 uFluidTexelSize;
+uniform vec2 uAspectPair;
+uniform vec4 uFluidParams;
+uniform vec4 uFluidTiming;
+uniform vec4 uFluidAnimPosDir;
+uniform vec4 uFluidAnimParams;
+uniform vec4 uFluidMouse;
+uniform vec2 uFluidMousePrev;
+uniform int uFluidInit;
+
+void main() {
+  if (uFluidInit == 1) {
+    fragColor = vec4(0.0);
+    return;
+  }
+
+  float dtScale = uFluidTiming.x;
+  float velDamp = uFluidTiming.y;
+  float diffMix = uFluidTiming.z;
+  float restoreDecay = uFluidParams.z;
+  float aspect = uAspectPair.x;
+  float invAspect = uAspectPair.y;
+
+  vec2 disp;
+  vec2 vel;
+  if (uFluidInit == 2) {
+    disp = vec2(0.0);
+    vel = vec2(0.0);
+  } else {
+    vec4 c = textureLod(uPrevFluidTex, vUv, 0.0);
+    vec4 nL = textureLod(uPrevFluidTex, vUv - vec2(uFluidTexelSize.x, 0.0), 0.0);
+    vec4 nR = textureLod(uPrevFluidTex, vUv + vec2(uFluidTexelSize.x, 0.0), 0.0);
+    vec4 nD = textureLod(uPrevFluidTex, vUv - vec2(0.0, uFluidTexelSize.y), 0.0);
+    vec4 nU = textureLod(uPrevFluidTex, vUv + vec2(0.0, uFluidTexelSize.y), 0.0);
+    vec4 diffused = mix(c, 0.25 * (nL + nR + nD + nU), diffMix);
+
+    vec2 halfTexel = uFluidTexelSize * 0.5;
+    vec2 advUv = clamp(vUv - diffused.ba * (0.45 * dtScale), halfTexel, vec2(1.0) - halfTexel);
+    vec4 state = mix(diffused, textureLod(uPrevFluidTex, advUv, 0.0), 0.62);
+    disp = state.rg;
+    vel = state.ba;
+  }
+
+  vec2 aspectVec = vec2(aspect, 1.0);
+  vec2 p = vUv * aspectVec;
+
+  if (uFluidMouse.w > 0.001) {
+    vec2 a = uFluidMousePrev * aspectVec;
+    vec2 b = uFluidMouse.xy * aspectVec;
+    vec2 ab = b - a;
+    float ab2 = dot(ab, ab);
+    float segT = (ab2 > 1e-8) ? clamp(dot(p - a, ab) / ab2, 0.0, 1.0) : 0.0;
+    vec2 rel = p - (a + ab * segT);
+    float rad = uFluidMouse.z;
+    float brush = exp(-dot(rel, rel) * uFluidTiming.w) * uFluidMouse.w;
+
+    vec2 dMouse = clamp(uFluidMouse.xy - uFluidMousePrev, vec2(-0.14), vec2(0.14));
+    vel += dMouse * (brush * uFluidParams.x * 0.48);
+
+    vec2 dMouseA = dMouse * aspectVec;
+    float spd = length(dMouseA);
+    if (spd > 1e-4 && uFluidParams.w > 0.001) {
+      vec2 moveDir = dMouseA / spd;
+      float crossS = rel.x * moveDir.y - rel.y * moveDir.x;
+      float rLen = max(length(rel), 1e-4);
+      vec2 tang = vec2(-rel.y, rel.x) / rLen;
+      float vortexEnv = smoothstep(0.0, rad * 0.65, abs(crossS)) * sign(crossS);
+      vec2 swirlV = tang * (vortexEnv * spd * brush * uFluidParams.w * 0.58);
+      vel += vec2(swirlV.x * invAspect, swirlV.y);
+    }
+  }
+
+  if (uFluidAnimParams.x > 1e-6) {
+    vec2 relA = p - uFluidAnimPosDir.xy;
+    float brushA = exp(-dot(relA, relA) * uFluidAnimParams.y);
+    vel += uFluidAnimPosDir.zw * (brushA * uFluidAnimParams.x);
+    if (uFluidAnimParams.z > 1e-6) {
+      float rLenA = max(length(relA), 1e-4);
+      vec2 tangA = vec2(-relA.y, relA.x) / rLenA;
+      vel += vec2(tangA.x * invAspect, tangA.y) * (brushA * uFluidAnimParams.z);
+    }
+  }
+
+  vel *= velDamp;
+  disp = (disp + vel * dtScale) * restoreDecay;
+
+  float d2 = dot(disp, disp);
+  if (d2 > 1e-10) {
+    float dLen = sqrt(d2);
+    float maxDisp = 0.36;
+    float e2 = exp(-2.0 * (dLen / maxDisp));
+    disp *= (maxDisp * ((1.0 - e2) / (1.0 + e2))) / dLen;
+  } else {
+    disp = vec2(0.0);
+  }
+  if (dot(vel, vel) < 1e-10) vel = vec2(0.0);
+
+  fragColor = vec4(disp, vel);
+}
+`,Kr=`#version 300 es
+precision highp float;
+precision highp sampler3D;
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uLiveTex;
+uniform sampler2D uFluidTex;
+uniform vec2 uInvResolution;
+uniform sampler3D uAcesLut;
+${si}
+${ni}
+void main() {
+  vec3 col = sampleFluidWarped(uLiveTex, uFluidTex, vUv, uInvResolution);
+  fragColor = vec4(applyDisplay(col, gl_FragCoord.xy), 1.0);
+}
+`,yt="gemini-ion",mt=48,jr=mt*mt*mt*3,Qr=1.4,aa=Math.PI/180,Jr=Math.PI*2,es=8,ra=120,ts={ultraLow:{maxHalf:8,minHalf:5,adaptStart:.1,adaptSpan:.5,sharpBandScale:.85},low:{maxHalf:10,minHalf:6,adaptStart:.12,adaptSpan:.55,sharpBandScale:.85},medium:{maxHalf:16,minHalf:8,adaptStart:.15,adaptSpan:.65,sharpBandScale:1},high:{maxHalf:24,minHalf:12,adaptStart:.2,adaptSpan:.8,sharpBandScale:1}},sa=/swiftshader|llvmpipe|softpipe|lavapipe|basic render|microsoft basic|subzero|software render|mesa offscreen|\bwarp\b/i,oi=/adreno(?!\D*x1)|mali|powervr|img\s|xclipse/i,is=/\badreno(?:\s*\(tm\))?\s*(?:[345]\d\d|60\d|610)\b|\bmali-(?:[2-4]\d\d|t\d+|g3\d|g5[12])\b|\b(?:powervr|img)[^\n]*\b(?:sgx|g6\d{3}|ge\d{3,4}|gm\d{3,4}|gt\d{3,4}|axm|rogue)\b|\bvivante\b|\btegra\s*[2-4k]\b|\bvideocore\b/i,as=/\badreno(?:\s*\(tm\))?\s*(?:61[2-9]|62\d|63\d|64\d)\b|\bmali-(?:g57|g68|g7[126])\b|\b(?:powervr|img)[^\n]*\bbxm\b|\bxclipse\s*5\d\d\b/i,rs=/apple\s*m[1-9]\s*(?:pro|max|ultra)|apple\s*m[3-9]\b|geforce\s*rtx|nvidia\s*rtx|\brtx\s*[2-9]\d{3}|gtx\s*(?:16[56]|10[78]|98)|quadro\s*rtx|radeon\s*rx\s*(?:5[67]|[6-9]\d)\d{2}|radeon\s*pro\s*w[6-9]|intel.*arc\s*[ab][5-9]\d{2}/i,ss=/intel.*(?:u?hd\s*graphics|iris\s*plus|iris\s*graphics\s*[56]\d{2}|gma)|geforce\s*mx|radeon.*vega\s*[3-8]\b|radeon\s*r[2-7]\b|gtx\s*(?:[6-9]\d{2}m|1050)/i,ns=["uWorldMap","uRingCount","uAdaptParams","uRingGeom","uRingXform","uRingIntensity","uArcColorSin","uArcColorCos","uArcTapColor","uCameraDist"],os=["uAltArcColorSin","uAltArcColorCos","uAltArcTapColor"],ls=["uRingCount","uRingGeom","uRingXform","uRingField","uRingField2","uRingFieldB","uHasTwinField","uRingExtra","uNoiseParams","uNoiseAnim","uParticleCount","uParticles","uMouseMask","uMouseTriggerWeights","uMouseEffect","uTrailCount","uTrails","uInterLightGradParams","uLightGradArea","uLumAnimParams","uLumAnimTime","uLumInterParams"],us=["uRingCount","uHasAltGrad","uRingGeom","uRingXform"],cs=[["uRingZTex",0]],hs=["uHalfWorld","uCameraDist"],li=["uDiffAxes","uDiffOriginUv","uSpecCount","uSpecColor","uSpecOpt1","uSpecOpt2"],fs=[["uBrightTex",2]],ds=li,ms=[...li,"uInvResolution"],gs=[],ps=["uInvResolution"],vs=[["uRadianceTex",0],["uBrightTex",2],["uAcesLut",5]],xs=[["uRadianceTex",0],["uFluidTex",1],["uBrightTex",2],["uAcesLut",5]],Ts=[["uRadianceTex",0],["uSpectralTex",2],["uAcesLut",5]],bs=[["uRadianceTex",0],["uFluidTex",1],["uSpectralTex",2],["uAcesLut",5]],Rs=["uFluidTexelSize","uAspectPair","uFluidParams","uFluidTiming","uFluidAnimPosDir","uFluidAnimParams","uFluidMouse","uFluidMousePrev","uFluidInit"],Ms=[["uPrevFluidTex",0]],ys=["uInvResolution"],As=[["uLiveTex",0],["uFluidTex",1],["uAcesLut",5]],Fs=["uHalfSrcTexel","uThreshParams"],Ps=["uHalfSrcTexel","uThreshParams","uInvResolution"],ws=[["uRadianceTex",0]],Cs=[["uRadianceTex",0],["uFluidTex",1]],Ss=["uOffsets"],Es=[["uBrightRawTex",0]],na=new Float32Array(1),Ls=new Uint32Array(na.buffer);class Ds{constructor(){f(this,"lo",2166136261),f(this,"hi",2654435769)}reset(){this.lo=2166136261,this.hi=2654435769}u32(e){const t=e>>>0;this.lo=Math.imul(this.lo^t,16777619)>>>0,this.hi=Math.imul(this.hi^(t>>>16|t<<16),2246822507)>>>0}f32(e){na[0]=e===0||Number.isNaN(e)?0:e;const t=Ls[0];this.u32(t===2147483648?0:t)}bool(e){this.u32(e?1:0)}u32View(e,t){for(let i=0;i<t;i++){const s=e[i],n=s===2147483648?0:s;this.lo=Math.imul(this.lo^n,16777619)>>>0,this.hi=Math.imul(this.hi^(n>>>16|n<<16),2246822507)>>>0}}arr(e){for(let t=0;t<e.length;t++)this.f32(e[t])}}const oa=new WeakMap;function Is(r,e,t){if(r.length===0){t[0]=1,t[1]=1,t[2]=1;return}if(e<=r[0].position){t[0]=r[0].color[0],t[1]=r[0].color[1],t[2]=r[0].color[2];return}const i=r[r.length-1];if(e>=i.position){t[0]=i.color[0],t[1]=i.color[1],t[2]=i.color[2];return}for(let s=0;s<r.length-1;s++){const n=r[s],u=r[s+1];if(e>=n.position&&e<=u.position){const c=Math.max(u.position-n.position,1e-6),o=Math.min(Math.max((e-n.position)/c,0),1),h=Math.min(Math.max(n.bias,.005),.995),l=Math.pow(o,Math.log(.5)/Math.log(h));t[0]=n.color[0]+(u.color[0]-n.color[0])*l,t[1]=n.color[1]+(u.color[1]-n.color[1])*l,t[2]=n.color[2]+(u.color[2]-n.color[2])*l;return}}t[0]=i.color[0],t[1]=i.color[1],t[2]=i.color[2]}function la(r){const e=r.length>1?[...r].sort((h,l)=>h.position-l.position):r,t=new Float32Array(3),i=new Float32Array(3),s=new Float32Array(Jt*3),n=[0,0,0],u=ei*aa,c=(Ni-ei)*aa,o=32;for(let h=0;h<Jt;h++){const l=Gi[h],g=Gi[h+1];let p=0,d=0,a=0;for(let A=0;A<o;A++)Is(e,l+(A+.5)/o*(g-l),n),p+=n[0],d+=n[1],a+=n[2];const v=Cr[h],b=p/o*v,L=d/o*v,S=a/o*v;s[h*3+0]=b,s[h*3+1]=L,s[h*3+2]=S;const D=u+c*zi[h],w=Math.sin(D),m=Math.cos(D);t[0]+=b*w,t[1]+=L*w,t[2]+=S*w,i[0]+=b*m,i[1]+=L*m,i[2]+=S*m}return{sin:t,cos:i,tapRgb:s}}function ks(r){var e;const t=oa.get(r);if(t)return t;const i=la(r.stops),s=(e=r.interact.lightGradient)==null?void 0:e.stops,n=s?la(s):i,u={baseSin:i.sin,baseCos:i.cos,altSin:n.sin,altCos:n.cos,baseTapRgb:i.tapRgb,altTapRgb:n.tapRgb};return oa.set(r,u),u}let gt=null,At;function _s(r,e){return e.aborted?Promise.reject(e.reason??new DOMException("Aborted","AbortError")):new Promise((t,i)=>{const s=()=>i(e.reason??new DOMException("Aborted","AbortError"));e.addEventListener("abort",s,{once:!0}),r.then(n=>{e.removeEventListener("abort",s),t(n)},n=>{e.removeEventListener("abort",s),i(n)})})}let pmIsDark=!0;const pmLutCache={dark:null,light:null};function pmBuildLut(dark){const key=dark?"dark":"light";if(pmLutCache[key])return pmLutCache[key];const N=mt,out=new Uint8Array(N*N*N*3),invN=1/(N-1),shaperDenom=20.000001375861,invK=1/1024,bgR=dark?25/255:250/255,bgG=dark?19/255:245/255,bgB=dark?17/255:239/255;const tone=x=>(x*(2.51*x+.03))/(x*(2.43*x+.59)+.14);const toSrgb=c=>c<=.0031308?12.92*c:1.055*Math.pow(c,1/2.4)-.055;c/*__CHUNK_4__*/
