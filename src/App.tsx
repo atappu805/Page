@@ -482,12 +482,6 @@ function HeroSection({ onSelectEdition }: { onSelectEdition: (ed: EditionKey) =>
   return (
     <div className="hero-grid">
       <section className="hero" aria-labelledby="hero-title">
-        <div className="pm-identity-pill">
-          <span className="pm-eq-bars" aria-hidden="true">
-            <span /><span /><span /><span />
-          </span>
-          <span>Built for PixelMusic · Material 3 Expressive</span>
-        </div>
         <h1 id="hero-title">
           Pure Sound. Clean Aesthetics.<br />Your Music, Everywhere.
         </h1>
