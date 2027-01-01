@@ -223,6 +223,27 @@ function archLabel(name: string) {
   return ''
 }
 
+function archInfo(name: string): { title: string; subtitle: string; recommended?: boolean } {
+  const n = (name || '').toLowerCase()
+  if (n.includes('arm64') || n.includes('v8a')) {
+    return { title: 'ARM64', subtitle: 'Recommended · Modern Android', recommended: true }
+  }
+  if (n.includes('universal')) {
+    return { title: 'Universal', subtitle: 'All devices' }
+  }
+  if (n.includes('armeabi') || n.includes('v7a')) {
+    return { title: 'ARMv7', subtitle: '32-bit devices' }
+  }
+  return { title: name.replace(/\.apk$/i, ''), subtitle: 'APK package' }
+}
+
+interface AssetDownloadState {
+  status: 'idle' | 'downloading' | 'fallback' | 'done' | 'error'
+  loaded: number
+  total: number
+  percent: number | null
+}
+
 function normalizeReleasePayload(
   raw: Record<string, any> | null | undefined,
   cfg: (typeof EDITION_CONFIG)[EditionKey],
@@ -745,18 +766,36 @@ function DownloadSection({
   swapKey: number
 }) {
   const [verifyOpen, setVerifyOpen] = useState(false)
+  const [downloads, setDownloads] = useState<Record<string, AssetDownloadState>>({})
+  const controllersRef = useRef<Record<string, AbortController>>({})
+  const timersRef = useRef<Record<string, number>>({})
+
+  useEffect(() => {
+    return () => {
+      Object.values(controllersRef.current).forEach((c) => c.abort())
+      Object.values(timersRef.current).forEach((t) => window.clearTimeout(t))
+    }
+  }, [])
+
   const cfg = EDITION_CONFIG[activeEdition]
   const release = editions[activeEdition]
   const isLoading = release === undefined
 
   const publishedDate = release ? formatDate(release.publishedAt) : ''
   const apkAssets = release ? release.assets.filter((a) => a.name.toLowerCase().endsWith('.apk')) : []
-  const primaryAsset = release ? apkAssets[0] || release.assets[0] : undefined
+  const displayAssets = release ? (apkAssets.length > 0 ? apkAssets : release.assets) : []
+  const primaryAsset = displayAssets[0]
+  const secondaryAssets = displayAssets.slice(1)
 
   const metaParts: string[] = []
   if (publishedDate) metaParts.push('Released ' + publishedDate)
   if (release?.tagName && release.name !== release.tagName) metaParts.push(release.tagName)
-  if (primaryAsset?.size) metaParts.push(formatBytes(primaryAsset.size))
+
+  const shaList = release
+    ? displayAssets
+        .map((a) => ({ name: a.name, sha: extractSha256(release.body, a.name) }))
+        .filter((item): item is { name: string; sha: string } => Boolean(item.sha))
+    : []
 
   const notesItems = (() => {
     if (!release?.body) return []
@@ -769,6 +808,258 @@ function DownloadSection({
       .slice(0, 8)
       .map((item) => item.replace(/^([-*•]|\d+\.)\s+/, ''))
   })()
+
+  const scheduleReset = useCallback((key: string, delayMs = 3200) => {
+    if (timersRef.current[key]) window.clearTimeout(timersRef.current[key])
+    timersRef.current[key] = window.setTimeout(() => {
+      setDownloads((prev) => {
+        const next = { ...prev }
+        delete next[key]
+        return next
+      })
+      delete timersRef.current[key]
+    }, delayMs)
+  }, [])
+
+  const triggerSameTabFallback = useCallback((asset: ReleaseAsset) => {
+    const iframe = document.createElement('iframe')
+    iframe.style.display = 'none'
+    iframe.setAttribute('aria-hidden', 'true')
+    iframe.src = asset.downloadUrl
+    document.body.appendChild(iframe)
+    window.setTimeout(() => {
+      iframe.remove()
+    }, 60000)
+  }, [])
+
+  const cancelDownload = useCallback((key: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    const ctrl = controllersRef.current[key]
+    if (ctrl) {
+      ctrl.abort()
+      delete controllersRef.current[key]
+    }
+    if (timersRef.current[key]) {
+      window.clearTimeout(timersRef.current[key])
+      delete timersRef.current[key]
+    }
+    setDownloads((prev) => {
+      const next = { ...prev }
+      delete next[key]
+      return next
+    })
+  }, [])
+
+  const startDirectDownload = useCallback(
+    async (asset: ReleaseAsset) => {
+      const key = asset.downloadUrl
+      const existing = downloads[key]
+      if (existing && (existing.status === 'downloading' || existing.status === 'fallback')) {
+        return
+      }
+
+      if (timersRef.current[key]) {
+        window.clearTimeout(timersRef.current[key])
+        delete timersRef.current[key]
+      }
+
+      const controller = new AbortController()
+      controllersRef.current[key] = controller
+
+      setDownloads((prev) => ({
+        ...prev,
+        [key]: { status: 'downloading', loaded: 0, total: asset.size || 0, percent: 0 },
+      }))
+
+      try {
+        const res = await fetch(asset.downloadUrl, {
+          signal: controller.signal,
+          mode: 'cors',
+          credentials: 'omit',
+        })
+        if (!res.ok) throw new Error('HTTP ' + res.status)
+
+        const contentLength = Number(res.headers.get('Content-Length') || 0)
+        const total = contentLength > 0 ? contentLength : asset.size || 0
+
+        if (!res.body || typeof res.body.getReader !== 'function') {
+          const blob = await res.blob()
+          const blobUrl = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = blobUrl
+          a.download = asset.name
+          a.style.display = 'none'
+          document.body.appendChild(a)
+          a.click()
+          a.remove()
+          window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000)
+          delete controllersRef.current[key]
+          setDownloads((prev) => ({
+            ...prev,
+            [key]: { status: 'done', loaded: blob.size, total: blob.size, percent: 100 },
+          }))
+          scheduleReset(key)
+          return
+        }
+
+        const reader = res.body.getReader()
+        const chunks: BlobPart[] = []
+        let loaded = 0
+        let lastPaint = 0
+
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
+          if (value) {
+            chunks.push(value)
+            loaded += value.byteLength
+            const now = performance.now()
+            if (now - lastPaint >= 75 || (total > 0 && loaded >= total)) {
+              lastPaint = now
+              const pct = total > 0 ? Math.min(99, Math.round((loaded / total) * 100)) : null
+              setDownloads((prev) => ({
+                ...prev,
+                [key]: { status: 'downloading', loaded, total, percent: pct },
+              }))
+            }
+          }
+        }
+
+        const blob = new Blob(chunks, { type: 'application/vnd.android.package-archive' })
+        const blobUrl = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = blobUrl
+        a.download = asset.name
+        a.style.display = 'none'
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000)
+
+        delete controllersRef.current[key]
+        setDownloads((prev) => ({
+          ...prev,
+          [key]: { status: 'done', loaded: blob.size, total: blob.size, percent: 100 },
+        }))
+        scheduleReset(key)
+      } catch (err: unknown) {
+        delete controllersRef.current[key]
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          return
+        }
+        // Fallback: trigger same-tab native browser download without opening a new page
+        triggerSameTabFallback(asset)
+        setDownloads((prev) => ({
+          ...prev,
+          [key]: { status: 'fallback', loaded: 0, total: asset.size || 0, percent: null },
+        }))
+        scheduleReset(key, 3500)
+      }
+    },
+    [downloads, scheduleReset, triggerSameTabFallback],
+  )
+
+  const renderDownloadButton = (asset: ReleaseAsset, isPrimary: boolean) => {
+    const info = archInfo(asset.name)
+    const st = downloads[asset.downloadUrl]
+    const isDownloading = st?.status === 'downloading'
+    const isFallback = st?.status === 'fallback'
+    const isDone = st?.status === 'done'
+    const progressRatio = isDownloading
+      ? st.percent !== null
+        ? Math.max(0.03, st.percent / 100)
+        : 0.35
+      : isDone
+        ? 1
+        : 0
+
+    const sizeStr = formatBytes(asset.size)
+    const rightText = isDownloading
+      ? st.percent !== null
+        ? `${st.percent}%`
+        : formatBytes(st.loaded) || '…'
+      : isFallback
+        ? 'Started'
+        : isDone
+          ? 'Saved'
+          : sizeStr
+
+    const subtitleText = isDownloading
+      ? st.total > 0
+        ? `${formatBytes(st.loaded) || '0 B'} / ${formatBytes(st.total)}`
+        : 'Downloading APK…'
+      : isFallback
+        ? 'Downloading in browser…'
+        : isDone
+          ? 'APK saved to device'
+          : info.subtitle
+
+    return (
+      <div
+        key={asset.downloadUrl}
+        className={`pm-dl-item${isPrimary ? ' is-primary' : ' is-secondary'}${isDownloading ? ' is-active' : ''}${isDone ? ' is-done' : ''}`}
+      >
+        <button
+          type="button"
+          className={`pm-dl-btn${isPrimary ? ' pm-dl-btn--primary' : ' pm-dl-btn--secondary'}`}
+          onClick={() => startDirectDownload(asset)}
+          aria-busy={isDownloading || isFallback}
+        >
+          <span
+            className={`pm-dl-fill${isDownloading && st.percent === null ? ' is-indeterminate' : ''}`}
+            style={{ transform: `scaleX(${progressRatio})` }}
+            aria-hidden="true"
+          />
+          <span className="pm-dl-content">
+            <span className="pm-dl-left">
+              <span className="pm-dl-icon" aria-hidden="true">
+                {isDone ? (
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                ) : (
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 3v12" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <path d="M5 20h14" />
+                  </svg>
+                )}
+              </span>
+              <span className="pm-dl-text">
+                <span className="pm-dl-title">
+                  {isPrimary ? `Download ${info.title}` : info.title}
+                </span>
+                <span className="pm-dl-sub">{subtitleText}</span>
+              </span>
+            </span>
+            <span className="pm-dl-right">
+              {rightText && <span className="pm-dl-meta">{rightText}</span>}
+              {isDownloading && (
+                <span
+                  role="button"
+                  tabIndex={0}
+                  className="pm-dl-cancel"
+                  aria-label={`Cancel ${info.title} download`}
+                  onClick={(e) => cancelDownload(asset.downloadUrl, e)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      cancelDownload(asset.downloadUrl, e as unknown as React.MouseEvent)
+                    }
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </span>
+              )}
+            </span>
+          </span>
+        </button>
+      </div>
+    )
+  }
 
   return (
     <section id="download" className="download-section m3-section-with-shapes" aria-labelledby="download-title">
@@ -826,7 +1117,7 @@ function DownloadSection({
           <span className="edition-summary-text" id="relEditionSummary">{cfg.summary}</span>
         </div>
 
-        <div className="release-head">
+        <div className="release-head pm-release-head">
           <div>
             <div className="release-version" id="relVersion">
               {isLoading
@@ -843,23 +1134,18 @@ function DownloadSection({
                   : `Download the latest ${cfg.label} APK directly from GitHub Releases.`}
             </div>
           </div>
+        </div>
 
-          {primaryAsset?.downloadUrl ? (
-            <a
-              className="btn btn-primary"
-              id="relPrimary"
-              href={primaryAsset.downloadUrl}
-              download={primaryAsset.name}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
-                <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z" />
-              </svg>
-              <span>
-                {(archLabel(primaryAsset.name).startsWith('ARM64') ? 'Download ARM64' : 'Download APK') +
-                  (primaryAsset.size ? ' · ' + formatBytes(primaryAsset.size) : '')}
-              </span>
-            </a>
-          ) : (
+        <div className="pm-dl-stack" id="relAssets">
+          {!isLoading && primaryAsset && renderDownloadButton(primaryAsset, true)}
+
+          {!isLoading && secondaryAssets.length > 0 && (
+            <div className="pm-dl-others" aria-label="Other Android architectures">
+              {secondaryAssets.map((asset) => renderDownloadButton(asset, false))}
+            </div>
+          )}
+
+          {!isLoading && !primaryAsset && (
             <a
               className="btn btn-primary"
               id="relPrimary"
@@ -867,55 +1153,8 @@ function DownloadSection({
               target="_blank"
               rel="noopener noreferrer"
             >
-              {isLoading ? 'View releases on GitHub' : `View ${cfg.label} on GitHub`}
+              {`View ${cfg.label} on GitHub`}
             </a>
-          )}
-        </div>
-
-        <div className="release-assets" id="relAssets">
-          {!isLoading && release && release.assets.length > 0 &&
-            release.assets.map((asset, idx) => {
-              const isApk = asset.name.toLowerCase().endsWith('.apk')
-              const sizeStr = formatBytes(asset.size)
-              const label = isApk ? archLabel(asset.name) : ''
-              const sha = extractSha256(release.body, asset.name)
-              const metaStr = [label, sizeStr].filter(Boolean).join(' · ')
-              return (
-                <div
-                  key={asset.name + idx}
-                  className="asset-row"
-                  style={{ '--row-i': idx } as React.CSSProperties}
-                >
-                  <div className="asset-top">
-                    <a
-                      className="asset-name"
-                      href={asset.downloadUrl}
-                      download={isApk ? asset.name : undefined}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {asset.name}
-                    </a>
-                    {metaStr && <span className="asset-size">{metaStr}</span>}
-                  </div>
-                  {sha && (
-                    <div className="hash">
-                      <span className="hash-label">SHA-256: </span>
-                      {sha}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          {!isLoading && !release && (
-            <div className="asset-row">
-              <div className="asset-top">
-                <a className="asset-name" href={cfg.releasesPageUrl} target="_blank" rel="noopener noreferrer">
-                  {cfg.fallbackTitle} on GitHub
-                </a>
-                <span className="asset-size">Latest Build</span>
-              </div>
-            </div>
           )}
         </div>
 
@@ -967,7 +1206,17 @@ function DownloadSection({
           <div id="verify-panel" className="pm-verify-panel" role="region">
             <div className="pm-verify-inner">
               <div className="pm-verify-body">
-                <p>Compare the SHA-256 shown above (when GitHub provides one for the file) with your downloaded copy:</p>
+                {shaList.length > 0 && (
+                  <div className="pm-dl-sha-list">
+                    {shaList.map((item) => (
+                      <div key={item.name} className="hash">
+                        <span className="hash-label">{archInfo(item.name).title} SHA-256: </span>
+                        {item.sha}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p>Compare the SHA-256 checksum with your downloaded copy:</p>
                 <pre>sha256sum PixelMusic-*.apk</pre>
                 <p>To check the signing certificate on a computer with Android build-tools installed:</p>
                 <pre>apksigner verify --print-certs PixelMusic-*.apk</pre>

@@ -615,3 +615,226 @@ html:not([data-theme="dark"]) .m3-carousel-section {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   Minimal APK Download Stack & Live Progress Buttons
+   ========================================================================== */
+.pm-release-head {
+  padding-bottom: 16px !important;
+  margin-bottom: 16px !important;
+  border-bottom: 1px solid rgba(245, 237, 223, 0.14) !important;
+}
+
+.pm-dl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.pm-dl-others {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .pm-dl-others {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pm-dl-item {
+  width: 100%;
+}
+
+.pm-dl-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  overflow: hidden;
+  border: none;
+  border-radius: 16px;
+  padding: 14px 18px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    background-color 220ms var(--pm-ease-out),
+    transform 160ms var(--pm-ease-out),
+    opacity 180ms var(--pm-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pm-dl-btn:active {
+  transform: scale(0.988);
+}
+
+.pm-dl-btn--primary {
+  background-color: var(--dp-color-on-primary);
+  color: var(--dp-color-primary);
+  min-height: 60px;
+}
+
+.pm-dl-btn--secondary {
+  background-color: var(--dp-basin-card);
+  color: var(--dp-color-on-primary);
+  min-height: 54px;
+  padding: 12px 16px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pm-dl-btn--primary:hover {
+    background-color: var(--dp-color-highlight);
+    color: var(--dp-color-ink);
+  }
+  .pm-dl-btn--secondary:hover {
+    background-color: var(--dp-basin-card-hover);
+  }
+}
+
+.pm-dl-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+  transition: transform 140ms linear;
+}
+
+.pm-dl-btn--primary .pm-dl-fill {
+  background: rgba(58, 30, 18, 0.14);
+}
+
+.pm-dl-btn--secondary .pm-dl-fill {
+  background: rgba(243, 183, 155, 0.22);
+}
+
+.pm-dl-item.is-done .pm-dl-btn--primary .pm-dl-fill {
+  background: rgba(46, 125, 50, 0.16);
+}
+
+.pm-dl-item.is-done .pm-dl-btn--secondary .pm-dl-fill {
+  background: rgba(129, 199, 132, 0.2);
+}
+
+.pm-dl-fill.is-indeterminate {
+  animation: pmDlPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pmDlPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.9; }
+}
+
+.pm-dl-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.pm-dl-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pm-dl-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex-shrink: 0;
+}
+
+.pm-dl-btn--primary .pm-dl-icon {
+  background: rgba(58, 30, 18, 0.1);
+}
+
+.pm-dl-btn--secondary .pm-dl-icon {
+  background: rgba(245, 237, 223, 0.08);
+  width: 30px;
+  height: 30px;
+}
+
+.pm-dl-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pm-dl-title {
+  font-size: 0.96rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.pm-dl-btn--secondary .pm-dl-title {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.pm-dl-sub {
+  font-size: 0.78rem;
+  line-height: 1.25;
+  opacity: 0.78;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pm-dl-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pm-dl-meta {
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.9;
+}
+
+.pm-dl-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.14);
+  color: inherit;
+  transition: background-color 160ms var(--pm-ease-out);
+}
+
+.pm-dl-btn--secondary .pm-dl-cancel {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.pm-dl-sha-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-dl-fill,
+  .pm-dl-btn {
+    transition-duration: 120ms !important;
+    animation: none !important;
+  }
+}
