@@ -3,7 +3,7 @@ import { DeepMindRingBackground } from './components/ui/DeepMindRingBackground'
 import { ElasticGallery } from './components/ui/elastic-gallery'
 import { usePixelMusicEffects } from './hooks/usePixelMusicEffects'
 
-type EditionKey = 'release' | 'offline'
+type EditionKey = 'release' | 'offline' | 'test'
 type PolicyTab = 'ytm-policy' | 'privacy' | 'terms'
 type GalleryFilter = 'all' | 'listening' | 'library' | 'customization'
 
@@ -23,7 +23,7 @@ interface NormalizedRelease {
 }
 
 const UPDATER_BASE = 'https://pixelmusic-updater.atappu805.workers.dev/updater/check'
-const CACHE_KEY = 'pm_editions_cache_v3'
+const CACHE_KEY = 'pm_editions_cache_v4'
 const CACHE_TTL_MS = 2 * 60 * 1000
 
 const EDITION_CONFIG: Record<
@@ -76,6 +76,21 @@ const EDITION_CONFIG: Record<
     releasesPageUrl: 'https://github.com/Saurav-02/PixelMusic/releases',
     assetFilter: (name) => name.toLowerCase().includes('offline') || name.toLowerCase().includes('local'),
     featured: true,
+  },
+  test: {
+    id: 'test',
+    label: 'Test (Beta)',
+    badge: 'Beta',
+    badgeClass: 'badge-beta',
+    tabDesc: 'Early-access builds & newest features',
+    fallbackTitle: 'PixelMusic Test (Beta)',
+    fallbackVer: 'Latest Beta',
+    packageId: 'com.saurav.pixelmusic.test',
+    summary: 'Early-access test builds straight from active development. Installs side-by-side with Release.',
+    workerUrl: UPDATER_BASE + '?channel=test',
+    githubRepo: 'Test-px/PixelMusic',
+    releasesPageUrl: 'https://github.com/Test-px/PixelMusic/releases',
+    assetFilter: () => true,
   },
 }
 
@@ -457,8 +472,8 @@ function HeroSection({ onSelectEdition }: { onSelectEdition: (ed: EditionKey) =>
         </h1>
         <p className="hero-desc">
           PixelMusic is a free, open-source Android music player built with Material 3 Expressive. Choose the full{' '}
-          <strong>Release</strong> edition with YouTube Music &amp; PixelJam, or our lightweight{' '}
-          <strong>Local (Offline)</strong> player for device music.
+          <strong>Release</strong> edition with YouTube Music &amp; PixelJam, our new lightweight{' '}
+          <strong>Local (Offline)</strong> player, or early-access <strong>Test (Beta)</strong> builds.
         </p>
         <div className="hero-actions">
           <a href="#download" className="btn btn-primary">
@@ -770,11 +785,11 @@ function DownloadSection({
           <span className="section-shape-mark mark-light" aria-hidden="true"><TriangleSvg /></span>
           Download PixelMusic
         </h2>
-        <p>Choose your edition — both install side-by-side and update live through our updater.</p>
+        <p>Choose your edition — all three install side-by-side and update live through our updater.</p>
       </div>
 
       <div className="edition-switcher" role="tablist" aria-label="PixelMusic Editions">
-        {(['release', 'offline'] as EditionKey[]).map((key) => {
+        {(['release', 'offline', 'test'] as EditionKey[]).map((key) => {
           const item = EDITION_CONFIG[key]
           const rel = editions[key]
           const verText = rel === undefined ? 'Loading…' : rel?.tagName || item.fallbackVer
@@ -1033,11 +1048,12 @@ function TrustSection({ stableRelease }: { stableRelease: NormalizedRelease | nu
 
 const FAQ_ITEMS: Array<{ q: string; a: React.ReactNode }> = [
   {
-    q: 'What is the difference between Release and Local (Offline)?',
+    q: 'What is the difference between Release, Local (Offline), and Test (Beta)?',
     a: (
       <>
         <p><strong>Release (Stable)</strong> (<code>com.saurav.pixelmusic</code>) is the full app with YouTube Music streaming, PixelJam rooms, Shazam recognition, Last.fm scrobbling, and your local library.</p>
-        <p><strong>Local (Offline)</strong> (<code>com.saurav.pm.local</code>) is our lightweight, offline-only music player for device songs — with the same Material 3 Expressive UI, inbuilt EQ, tag editor, and lyrics providers, without streaming dependencies. Both editions have separate package IDs and can be installed side-by-side.</p>
+        <p><strong>Local (Offline)</strong> (<code>com.saurav.pm.local</code>) is our new lightweight, offline-only music player for device songs — with the same Material 3 Expressive UI, inbuilt EQ, tag editor, and lyrics providers, without streaming dependencies.</p>
+        <p><strong>Test (Beta)</strong> (<code>*.test</code>) delivers early-access builds directly from development. All three editions have separate package IDs and can be installed side-by-side.</p>
       </>
     ),
   },
@@ -1525,7 +1541,7 @@ export default function App() {
         // ignore cache errors
       }
 
-      const keys: EditionKey[] = ['release', 'offline']
+      const keys: EditionKey[] = ['release', 'offline', 'test']
       const results = await Promise.allSettled(keys.map((k) => fetchEditionRelease(k)))
       if (cancelled) return
 
