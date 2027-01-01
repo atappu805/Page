@@ -898,3 +898,42 @@ pre,
     will-change: auto;
   }
 }
+
+/* ==========================================================================
+   React Bits CircularGallery — App Showcase Wrapper
+   ========================================================================== */
+.pm-circular-gallery-wrap {
+  position: relative;
+  width: 100%;
+  height: clamp(460px, 64vh, 620px);
+  margin-top: 8px;
+}
+
+.pm-circular-gallery-wrap .circular-gallery-label,
+.pm-circular-gallery-wrap .circular-gallery-caption {
+  font-variation-settings: "ROND" 100;
+}
+
+.pm-circular-gallery-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: var(--dp-color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-circular-gallery-count {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--dp-color-surface-muted);
+  color: var(--dp-color-ink);
+  font-weight: 500;
+}
+
+html[data-theme="dark"] .pm-circular-gallery-count {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--dp-color-ink);
+}

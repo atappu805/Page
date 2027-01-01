@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react'
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import { DeepMindRingBackground } from './components/ui/DeepMindRingBackground'
-import { ElasticGallery } from './components/ui/elastic-gallery'
+import CircularGallery from './components/CircularGallery/CircularGallery'
 import { usePixelMusicEffects } from './hooks/usePixelMusicEffects'
 
 type EditionKey = 'release' | 'offline' | 'test'
@@ -568,19 +568,28 @@ function HeroSection({ onSelectEdition }: { onSelectEdition: (ed: EditionKey) =>
   )
 }
 
-function ShowcaseSection() {
+function ShowcaseSection({ isDark }: { isDark: boolean }) {
   const [filter, setFilter] = useState<GalleryFilter>('all')
+  const [activeIndex, setActiveIndex] = useState(0)
 
-  const visibleShots =
-    filter === 'all' ? SCREENSHOTS : SCREENSHOTS.filter((s) => s.category === filter)
+  const visibleShots = useMemo(
+    () => (filter === 'all' ? SCREENSHOTS : SCREENSHOTS.filter((s) => s.category === filter)),
+    [filter],
+  )
 
-  const galleryItems = visibleShots.map((shot, idx) => ({
-    id: (idx + 1 < 10 ? '0' : '') + (idx + 1),
-    title: shot.title,
-    category: CATEGORY_LABELS[shot.category],
-    src: shot.src,
-    alt: shot.alt,
-  }))
+  const galleryItems = useMemo(
+    () =>
+      visibleShots.map((shot) => ({
+        image: shot.src,
+        text: shot.title,
+        description: shot.alt,
+        alt: shot.alt,
+      })),
+    [visibleShots],
+  )
+
+  const safeIndex = activeIndex % Math.max(1, visibleShots.length)
+  const activeShot = visibleShots[safeIndex] || visibleShots[0]
 
   return (
     <section id="showcase" className="showcase-container m3-carousel-section" aria-labelledby="showcase-title">
@@ -602,7 +611,7 @@ function ShowcaseSection() {
             <span className="section-shape-mark mark-cookie" aria-hidden="true"><CookieSvg /></span>
             Designed for Android
           </h2>
-          <p>Tap or hover any screen to expand · tap again for full view.</p>
+          <p>Drag or scroll through real screens · tap any card for full view.</p>
         </div>
 
         <div className="m3-filter-bar" role="tablist" aria-label="Showcase categories">
@@ -620,7 +629,10 @@ function ShowcaseSection() {
               className={`m3-filter-chip${filter === id ? ' active' : ''}`}
               role="tab"
               aria-selected={filter === id}
-              onClick={() => setFilter(id)}
+              onClick={() => {
+                setFilter(id)
+                setActiveIndex(0)
+              }}
             >
               <span className="chip-shape" aria-hidden="true"><Icon /></span>
               <span>{label}</span>
@@ -629,7 +641,35 @@ function ShowcaseSection() {
         </div>
       </div>
 
-      <ElasticGallery items={galleryItems} initialActiveId="01" />
+      <div className="pm-circular-gallery-wrap">
+        <CircularGallery
+          items={galleryItems}
+          bend={2.2}
+          textColor={isDark ? '#f4ebe2' : '#231915'}
+          borderRadius={0.08}
+          font='600 26px "Google Sans Flex"'
+          itemSize={1.15}
+          itemAspect={0.49}
+          gap={0.28}
+          wave={0.85}
+          fadeEdges={0.1}
+          shadow={0.28}
+          scrollSpeed={2}
+          scrollEase={0.06}
+          snap={true}
+          openOnClick={true}
+          onActiveChange={(idx) => setActiveIndex(idx)}
+        />
+      </div>
+
+      {activeShot && (
+        <div className="pm-circular-gallery-meta" aria-live="polite">
+          <span className="pm-circular-gallery-count">
+            {safeIndex + 1} / {visibleShots.length}
+          </span>
+          <span className="pm-circular-gallery-cat">{CATEGORY_LABELS[activeShot.category]}</span>
+        </div>
+      )}
     </section>
   )
 }
@@ -1843,7 +1883,7 @@ export default function App() {
       <main className="container" id="main">
         <span id="top" />
         <HeroSection onSelectEdition={handleSelectEdition} />
-        <ShowcaseSection />
+        <ShowcaseSection isDark={isDark} />
         <FeaturesSection />
         <DownloadSection
           activeEdition={activeEdition}
