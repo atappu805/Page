@@ -838,3 +838,29 @@ html:not([data-theme="dark"]) .m3-carousel-section {
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   PixelMusic App Typography — Google Sans Flex (Rounded, ROND = 100)
+   Matches ActualGoogleSansRounded in PixelMusic Android (Type.kt)
+   ========================================================================== */
+:root {
+  --dp-typography-display: "Google Sans Flex", -apple-system, BlinkMacSystemFont, sans-serif;
+  --dp-typography-reading: "Google Sans Flex", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html,
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--dp-typography-reading);
+  font-variation-settings: "ROND" 100;
+}
+
+code,
+pre,
+.hash,
+.edition-pkg-chip {
+  font-variation-settings: normal;
+}
