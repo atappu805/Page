@@ -864,3 +864,37 @@ pre,
 .edition-pkg-chip {
   font-variation-settings: normal;
 }
+
+/* ==========================================================================
+   Hero Headline — #87 Blur Rise Text Animation
+   ========================================================================== */
+@keyframes pmBlurRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0);
+  }
+}
+
+.pm-blur-rise-word {
+  display: inline-block;
+  opacity: 0;
+  will-change: transform, opacity, filter;
+  animation: pmBlurRise 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--word-i, 0) * 55ms + 60ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pm-blur-rise-word {
+    opacity: 1 !important;
+    animation: none !important;
+    filter: none !important;
+    transform: none !important;
+    will-change: auto;
+  }
+}

@@ -482,8 +482,24 @@ function HeroSection({ onSelectEdition }: { onSelectEdition: (ed: EditionKey) =>
   return (
     <div className="hero-grid">
       <section className="hero" aria-labelledby="hero-title">
-        <h1 id="hero-title">
-          Pure Sound. Clean Aesthetics.<br />Your Music, Everywhere.
+        <h1 id="hero-title" className="pm-blur-rise-heading">
+          {['Pure', 'Sound.', 'Clean', 'Aesthetics.'].map((word, i) => (
+            <React.Fragment key={word + i}>
+              <span className="pm-blur-rise-word" style={{ '--word-i': i } as React.CSSProperties}>
+                {word}
+              </span>
+              {i < 3 ? ' ' : null}
+            </React.Fragment>
+          ))}
+          <br />
+          {['Your', 'Music,', 'Everywhere.'].map((word, i) => (
+            <React.Fragment key={word + i}>
+              <span className="pm-blur-rise-word" style={{ '--word-i': i + 4 } as React.CSSProperties}>
+                {word}
+              </span>
+              {i < 2 ? ' ' : null}
+            </React.Fragment>
+          ))}
         </h1>
         <p className="hero-desc">
           PixelMusic is a free, open-source Android music player built with Material 3 Expressive. Choose the full{' '}
